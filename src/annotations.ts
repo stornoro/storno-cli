@@ -73,6 +73,7 @@ const EXPLICIT: Record<string, Hints> = {
   suppliers_insights: READ,
   invoices_insights: READ,
   reports_expenses: READ,
+  reports_vs_normal: READ,
   search: READ,
 
   // State transitions that are writes, not deletes

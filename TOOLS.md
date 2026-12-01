@@ -62,7 +62,7 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 
 ### Tool annotations
 
-Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 185 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 44 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 44 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
+Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 186 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 44 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 44 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
 
 ---
 
@@ -3543,7 +3543,7 @@ Search the active company across invoices, proforma invoices, clients, suppliers
 | `limit` | integer | No | Results per group, 1 to 20 (default 5) |
 | `companyId` | string | No | Company UUID (overrides `STORNO_COMPANY_ID`) |
 
-### `clients_insights` / `suppliers_insights` / `invoices_insights` / `reports_expenses`
+### `clients_insights` / `suppliers_insights` / `invoices_insights` / `reports_expenses` / `reports_vs_normal`
 
 Summaries an owner reads on a client, a supplier, one invoice and the month's purchases. They are read from monthly summary tables that follow every invoice write a few seconds after it is saved (`updatedAt` says when). The window is the last 12 months by issue date, current month included. Drafts, cancelled and rejected invoices and proformas are left out. Amounts are net of VAT in the company currency, except balances and due amounts, which include VAT. A percent is null when there is no positive base to compare with. Items group line descriptions that differ only by a date, a period or HTML leftovers (per supplier for received lines, per company for issued lines); `samples` shows up to three descriptions as received.
 
@@ -3553,6 +3553,7 @@ Summaries an owner reads on a client, a supplier, one invoice and the month's pu
 | `suppliers_insights` | `uuid`, `companyId?` | `purchases` (net, share, this month against last), `payable` (open invoices, VAT included), `monthly`, `topItems`, `priceWatch` (the item whose unit price rose the most), `periods` (months a recurring item was missing or billed twice). Needs `client.view` and `invoice.view` |
 | `invoices_insights` | `uuid`, `companyId?` | `usual` (net against the median of earlier invoices of the partner in the same currency, `differencePercent` null below 5). Issued: `expectedPayment`, `exposure`. Received: `lines`, `priceChanges`, `dueWeek`. Needs invoice view on that invoice |
 | `reports_expenses` | `month?` (YYYY-MM, default current), `companyId?` | `total` against the previous month and the same month last year, `monthly`, `topSuppliers`, `topItems`, `signals` (increases worth a look). Needs `report.view`; 402 `PLAN_LIMIT` without reports in the plan, 422 `INVALID_MONTH` for a bad month |
+| `reports_vs_normal` | `type?` (`supplier` default, or `client`), `month?` (YYYY-MM, default current), `companyId?` | Each partner's month against its normal month, which is the average net of the months with invoices over the 12 months before. `total`, `parties` (up to 30 with net above 0: `normal`, `monthsSeen`, `difference`, `changePercent`, `share`, `isNew`), `othersNet`, `missing` (up to 5 partners seen in at least 3 months with nothing this month). Needs `report.view`; 402 `PLAN_LIMIT` without reports in the plan, 422 `INVALID_TYPE` or `INVALID_MONTH` for a bad parameter |
 
 ### `agent_status` / `agent_certificates` / `agent_sign_pdf` / `agent_submit_declaration_pdf`
 

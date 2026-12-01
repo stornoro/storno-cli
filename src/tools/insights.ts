@@ -63,4 +63,23 @@ export const tools = [
       );
     },
   },
+  {
+    name: 'reports_vs_normal',
+    description:
+      'Each supplier (or client) this month against its normal month. Normal is the average net of the months in which that partner had invoices, over the 12 months before the requested month; months without invoices are left out, so a partner billed once a quarter is compared with its usual invoice. Returns the month total against its own normal, up to 30 partners with net above 0 (largest first, with normal, monthsSeen, difference, changePercent, share and isNew), othersNet for the rest, and missing: up to 5 partners seen in at least 3 of those months with nothing this month. Use it to answer "who cost more than usual this month?", "which supplier is new?" or "which regular client did we not invoice?". Amounts are net of VAT in the company currency; normal, difference and changePercent are null for a partner with no earlier month. Needs report.view and a plan with reports (otherwise 402 PLAN_LIMIT). A bad type answers 422 INVALID_TYPE, a bad month 422 INVALID_MONTH.',
+    inputSchema: z.object({
+      type: z.enum(['supplier', 'client']).optional().describe('supplier for received invoices (default), client for issued invoices'),
+      month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional().describe('Month as YYYY-MM (default: the current month)'),
+      companyId,
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      return formatResponse(
+        await apiRequest('/api/v1/reports/vs-normal', {
+          companyId: params.companyId as string | undefined,
+          query: { type: params.type as string | undefined, month: params.month as string | undefined },
+        }),
+      );
+    },
+  },
 ];
