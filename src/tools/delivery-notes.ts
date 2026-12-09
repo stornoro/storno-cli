@@ -585,7 +585,7 @@ export const tools = [
   {
     name: 'delivery_notes_submit_etransport',
     description:
-      'Submit an issued delivery note to Romania\'s ANAF e-Transport system for domestic transport declaration (TTN). The delivery note must be in issued status with e-Transport fields filled (vehicle number, route, transport data, line tariff codes and weights). Submission is asynchronous — the status will update from uploaded to ok (with UIT) or nok (with error).',
+      'Submit an issued delivery note to ANAF e-Transport (TTN, national transport). The call checks the delivery note at once (business rules, XML schema, Schematron, a usable ANAF token) and always answers with the delivery note: read etransportStatus. validation_failed or upload_failed means it was NOT sent, and etransportErrorMessage lists the reasons, one per line. pending means it was queued; the status then moves to uploaded and to ok (with the UIT in etransportUit) or nok. Use delivery_notes_validate_etransport first to get the same reasons without changing the note. The unloading address is the route end on the delivery note, not the client address, so a work point needs no client of its own.',
     inputSchema: z.object({
       uuid: z.string().describe('UUID of the issued delivery note to submit to e-Transport'),
       companyId: z.string().optional().describe('Company UUID (overrides configured default)'),
