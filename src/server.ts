@@ -12,6 +12,7 @@ import { getConfig, updateConfig } from './config.js';
 import { annotationsFor, type ToolAnnotations } from './annotations.js';
 import { apiRequest } from './client.js';
 import { sessionContext } from './context.js';
+import { localPathRefusal, publicBaseUrlFromHeaders } from './hosted.js';
 
 // Import all tool modules
 import { tools as authTools } from './tools/auth.js';
@@ -176,10 +177,18 @@ export function createMcpServer(): McpServer {
           }
         };
 
-        // If the session carries its own auth token, run inside AsyncLocalStorage
+        // Hosted: a local path names a file on this server, not on the user's computer
+        const refusal = localPathRefusal(tool.name, params as Record<string, unknown>);
+        if (refusal) {
+          return { content: [{ type: 'text' as const, text: refusal }], isError: true };
+        }
+
+        // Per-session auth token and public address travel in AsyncLocalStorage
         const token = (extra.authInfo as { token?: string } | undefined)?.token;
-        if (token) {
-          return sessionContext.run({ token }, run);
+        const headers = (extra as { requestInfo?: { headers?: Record<string, string | string[] | undefined> } }).requestInfo?.headers;
+        const publicBaseUrl = publicBaseUrlFromHeaders(headers);
+        if (token || publicBaseUrl) {
+          return sessionContext.run({ token, publicBaseUrl }, run);
         }
         return run();
       }

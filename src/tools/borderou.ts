@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { apiRequest } from '../client.js';
 import { formatResponse, notAuthenticated, noCompanySelected } from '../utils/errors.js';
 import { getConfig } from '../config.js';
+import { isHosted } from '../hosted.js';
+import { uploadLinkResponse } from '../upload-tickets.js';
 
 function getCompanyId(params: Record<string, unknown>): string | null {
   return (params.companyId as string) || getConfig().companyId;
@@ -31,9 +33,9 @@ export const tools = [
   {
     name: 'borderou_upload',
     description:
-      'Upload a bank statement or borderou file (CSV, XLSX, XLS, or the original bank PDF) for transaction import and reconciliation. PDF statements are recognised automatically for Banca Transilvania, BRD, ING, CEC, Raiffeisen, UniCredit, BCR, Revolut, Garanti, Libra, Patria, Intesa Sanpaolo, Citi, Vista, Wise, myPOS, Viva, Nexent and Trezoreria Statului (pick the matching provider or generic_bank). Parses the file, creates transactions, and runs automatic matching against existing invoices.',
+      'Upload a bank statement or borderou file (CSV, XLSX, XLS, or the original bank PDF) for transaction import and reconciliation. PDF statements are recognised automatically for Banca Transilvania, BRD, ING, CEC, Raiffeisen, UniCredit, BCR, Revolut, Garanti, Libra, Patria, Intesa Sanpaolo, Citi, Vista, Wise, myPOS, Viva, Nexent and Trezoreria Statului (pick the matching provider or generic_bank). Parses the file, creates transactions, and runs automatic matching against existing invoices. On the hosted connector (mcp.storno.ro) the server cannot read the user\'s disk: call the tool without filePath and it returns uploadUrl, a link valid 10 minutes for one upload, which the user opens to choose the file; then read the result with borderou_transactions.',
     inputSchema: z.object({
-      filePath: z.string().describe('Absolute path to the file to upload (CSV, XLSX, XLS, or PDF)'),
+      filePath: z.string().optional().describe('Absolute path to the file to upload (CSV, XLSX, XLS, or PDF). Required when the connector runs on the user\'s computer; leave it out on the hosted connector to get an upload link'),
       sourceType: z
         .enum(['borderou', 'bank_statement'])
         .describe('Type of upload: "borderou" for payment lists, "bank_statement" for bank exports'),
@@ -52,7 +54,7 @@ export const tools = [
       if (!companyId) return noCompanySelected();
 
       const { filePath, sourceType, provider, currency, bordereauNumber, bankAccountId } = params as {
-        filePath: string;
+        filePath?: string;
         sourceType: string;
         provider: string;
         currency?: string;
@@ -64,6 +66,24 @@ export const tools = [
       if (currency) formFields.currency = currency;
       if (bordereauNumber) formFields.bordereauNumber = bordereauNumber;
       if (bankAccountId) formFields.bankAccountId = bankAccountId;
+
+      if (!filePath) {
+        if (!isHosted()) return 'Error: filePath is required: the absolute path of the file on this computer.';
+        return uploadLinkResponse(
+          {
+            tool: 'borderou_upload',
+            apiPath: '/api/v1/borderou/upload',
+            fieldName: 'file',
+            formFields,
+            companyId,
+            extensions: ['csv', 'xlsx', 'xls', 'pdf'],
+            maxBytes: 20 * 1024 * 1024,
+            title: sourceType === 'bank_statement' ? 'Extras de cont' : 'Borderou',
+            followUp: 'borderou_transactions',
+          },
+          getConfig().token as string,
+        );
+      }
 
       const result = await apiRequest('/api/v1/borderou/upload', {
         method: 'POST',

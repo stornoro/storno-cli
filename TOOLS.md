@@ -3238,6 +3238,66 @@ Get balance analysis (Analiza Balante) for a year. Returns the standard indicato
 | `year` | number | Yes | Analysis year (e.g. 2025) |
 | `companyId` | string | No | Company UUID (overrides STORNO_COMPANY_ID env var) |
 
+### `balance_upload`
+
+Upload a trial balance (balanță de verificare) for a company: one PDF with selectable text, up to 10 MB, as exported by the accounting program. Scans and spreadsheets are refused.
+
+- The year and the month are read from the document. When the document prints a tax id, it must be the one of the company.
+- The call returns as soon as the file is stored, normally with status `pending`. The accounts are parsed in the background: call `balance_list` until the status is `completed` or `failed`, then `balance_rows`.
+- A month that already has a balance is replaced without a warning. The old balance and its rows are deleted before the new file is parsed, so a file that later fails parsing leaves that month with a `failed` balance.
+- The exact same file uploaded twice is refused with `DUPLICATE_FILE`.
+- Needs the `report.view` permission (403 otherwise) and a plan with reports (402, `PLAN_LIMIT`).
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `filePath` | string | Local only | Absolute path of the PDF on the computer the connector runs on. Leave it out on the hosted connector to get an upload link |
+| `companyId` | string | No | Company UUID (overrides STORNO_COMPANY_ID env var) |
+
+**Result:** the API answer, one entry per file in `results[]`, followed by a line per file that says what to do next.
+
+| Field | When | Meaning |
+|-------|------|---------|
+| `filename` | always | Name of the uploaded file |
+| `success` | always | `true` when the balance was stored |
+| `id`, `year`, `month`, `status`, `totalAccounts` | success | The stored balance. `totalAccounts` is `null` until parsing ends |
+| `error`, `code` | refusal | `INVALID_TYPE`, `FILE_TOO_LARGE`, `DUPLICATE_FILE`, `PARSE_ERROR`, `CUI_MISMATCH`, `NO_YEAR`, `NO_MONTH` |
+
+**Example (connector on the user's computer):**
+
+```json
+{ "filePath": "/Users/ana/Documents/balanta-2026-10.pdf", "companyId": "11111111-1111-4111-8111-111111111111" }
+```
+
+```json
+{
+  "results": [
+    {
+      "filename": "balanta-2026-10.pdf",
+      "success": true,
+      "id": "22222222-2222-4222-8222-222222222222",
+      "year": 2026,
+      "month": 10,
+      "status": "pending",
+      "totalAccounts": null
+    }
+  ]
+}
+```
+
+**Example (hosted connector, `https://mcp.storno.ro/mcp`):** call the tool without `filePath`. Nothing is uploaded yet; the answer carries a link.
+
+```json
+{
+  "uploadUrl": "https://mcp.storno.ro/upload/<ticket>",
+  "expiresInMinutes": 10,
+  "accepts": "PDF, up to 10 MB"
+}
+```
+
+The user opens `uploadUrl` in a browser and chooses the PDF. A client with a shell on the user's computer can post it instead: `curl -F "file=@/absolute/path/balanta.pdf" "<uploadUrl>"`. The link takes one successful upload and expires after 10 minutes. See [Files on the hosted connector](README.md#files-on-the-hosted-connector).
+
 ### `balance_list`
 
 List uploaded trial balances (Balante de verificare) for a year. Shows upload status (pending/processing/completed/failed), month, account count, and source software for each uploaded balance.
@@ -3773,7 +3833,7 @@ Upload a bank statement or borderou file (CSV, XLSX, XLS, or the original bank P
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `filePath` | string | Yes | Absolute path to the file (CSV, XLSX, XLS, or PDF) |
+| `filePath` | string | Local only | Absolute path to the file (CSV, XLSX, XLS, or PDF). Leave it out on the hosted connector: the tool then returns `uploadUrl`, a link valid 10 minutes for one upload, which the user opens to choose the file |
 | `sourceType` | string | Yes | "borderou" or "bank_statement" |
 | `provider` | string | Yes | Bank or provider name (from borderou_providers) |
 | `currency` | string | No | Currency code (default: RON) |
@@ -4073,7 +4133,7 @@ Sales sources: a platform statement (`uber`, `bolt`, `glovo`, `tazz`) is uploade
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `filePath` | string | Yes | Absolute path to the file (CSV, XLSX, XML, or a ZIP of A4200 or e-Factura XML files) |
+| `filePath` | string | Local only | Absolute path to the file (CSV, XLSX, XML, or a ZIP of A4200 or e-Factura XML files). Leave it out on the hosted connector: the tool then returns `uploadUrl`, a link valid 10 minutes for one upload, which the user opens to choose the file; find the job afterwards with `import_history` |
 | `importType` | string | Yes | Type: clients, suppliers, products, invoices_issued, invoices_received, recurring_invoices, platform_sales, receipts, payments |
 | `source` | string | Yes | Source app: smartbill, saga, oblio, fgo, facturis_online, easybill, ciel, factureaza, facturare_pro, icefact, bolt, facturis, emag, uber, glovo, tazz, woocommerce, prestashop, cash_register, efactura, generic |
 | `companyId` | string | No | Company UUID override (uses active company if not set) |

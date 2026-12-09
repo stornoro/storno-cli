@@ -12,6 +12,8 @@
  *   STORNO_HTTP_HOST     — HTTP bind address (default: 127.0.0.1)
  *   STORNO_OAUTH_BASE_URL — OAuth2 base URL for SaaS protected-resource metadata
  *   STORNO_OAUTH_CLIENT_ID — OAuth2 client ID for SaaS mode
+ *   STORNO_PUBLIC_URL    — Public address of the HTTP server, for upload links (default: proxy headers)
+ *   STORNO_ALLOW_LOCAL_FILES — 1 lets the HTTP server read and write local paths (see hosted.ts)
  */
 
 export interface Config {

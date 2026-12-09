@@ -9,7 +9,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 export interface SessionContext {
-  token: string;
+  token?: string;
+  /** Public address of this server as the calling client reached it (HTTP transport). */
+  publicBaseUrl?: string;
 }
 
 export const sessionContext = new AsyncLocalStorage<SessionContext>();

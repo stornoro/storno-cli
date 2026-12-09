@@ -41,6 +41,8 @@ interface RequestOptions {
   binary?: boolean;
   /** Absolute path to a file to upload as multipart/form-data */
   filePath?: string;
+  /** File bytes to upload as multipart/form-data, when they are not on this disk */
+  fileContent?: { data: Uint8Array<ArrayBuffer>; name: string };
   /** Form field name for the uploaded file (default: "file") */
   fileFieldName?: string;
   /** Additional form fields to send alongside the file */
@@ -76,7 +78,7 @@ export async function apiRequest<T = unknown>(
   options: RequestOptions = {}
 ): Promise<ApiResponse<T> | ApiError> {
   const config = getConfig();
-  const { method = 'GET', body, query, headers = {}, companyId, noAuth, binary, filePath, fileFieldName = 'file', formFields } = options;
+  const { method = 'GET', body, query, headers = {}, companyId, noAuth, binary, filePath, fileContent, fileFieldName = 'file', formFields } = options;
 
   // Build URL with query parameters
   const url = new URL(path, config.baseUrl);
@@ -111,10 +113,10 @@ export async function apiRequest<T = unknown>(
   // Build request body — multipart file upload or JSON
   let requestBody: BodyInit | undefined;
 
-  if (filePath) {
+  if (filePath || fileContent) {
     const formData = new FormData();
-    const fileBuffer = readFileSync(filePath);
-    const fileName = basename(filePath);
+    const fileBuffer = fileContent ? fileContent.data : readFileSync(filePath as string);
+    const fileName = fileContent ? fileContent.name : basename(filePath as string);
     formData.append(fileFieldName, new Blob([fileBuffer]), fileName);
     if (formFields) {
       for (const [key, value] of Object.entries(formFields)) {

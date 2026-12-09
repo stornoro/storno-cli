@@ -17,6 +17,8 @@ import { createMcpServer } from './server.js';
 import { getConfig } from './config.js';
 import { getLandingHtml } from './landing.js';
 import { LOGO_PNG_BASE64 } from './logo-asset.js';
+import { setHosted } from './hosted.js';
+import { handleUploadRequest } from './upload-endpoint.js';
 
 interface Session {
   transport: StreamableHTTPServerTransport;
@@ -313,6 +315,9 @@ async function handleOAuthRegister(req: IncomingMessage, res: ServerResponse): P
 }
 
 export function startHttpServer(port: number, host: string): void {
+  // Path arguments would name files on this machine, not on the user's (hosted.ts)
+  setHosted(true);
+
   const server = createServer(async (req, res) => {
     setCorsHeaders(res);
 
@@ -395,6 +400,20 @@ export function startHttpServer(port: number, host: string): void {
     if (url.pathname === '/favicon.ico') {
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    // Upload links issued by the upload tools (upload-tickets.ts)
+    if (url.pathname.startsWith('/upload/')) {
+      try {
+        await handleUploadRequest(req, res, url.pathname.slice('/upload/'.length));
+      } catch (err) {
+        console.error('Error handling upload:', err);
+        if (!res.headersSent) {
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: 'Internal server error' }));
+        }
+      }
       return;
     }
 

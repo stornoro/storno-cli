@@ -20,6 +20,8 @@
  *   STORNO_PASSWORD      — Password for auto-login (optional)
  *   STORNO_HTTP_PORT     — If set, starts Streamable HTTP transport on this port
  *   STORNO_HTTP_HOST     — HTTP bind address (default: 127.0.0.1)
+ *   STORNO_PUBLIC_URL    — Public address of the HTTP server, for upload links
+ *   STORNO_ALLOW_LOCAL_FILES — 1 lets the HTTP server read and write local paths
  */
 
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';

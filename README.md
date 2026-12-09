@@ -141,6 +141,8 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS)
 | `STORNO_PASSWORD` | No | — | Password for auto-login (if no token) |
 | `STORNO_HTTP_PORT` | No | — | If set, starts Streamable HTTP transport on this port |
 | `STORNO_HTTP_HOST` | No | `127.0.0.1` | HTTP bind address (used with `STORNO_HTTP_PORT`) |
+| `STORNO_PUBLIC_URL` | No | from the proxy headers | Public address of the HTTP server, used in upload links (for example `https://mcp.example.com`). Set it when the reverse proxy does not send `X-Forwarded-Host` and `X-Forwarded-Proto` |
+| `STORNO_ALLOW_LOCAL_FILES` | No | off | `1` lets the HTTP server read and write local paths. Only for an HTTP server that runs on the user's own computer |
 
 \* You can authenticate at runtime using the `auth_login` tool instead.
 
@@ -219,6 +221,7 @@ See [TOOLS.md](./TOOLS.md) for the complete reference of all 237 tools with desc
 | `webhooks_*` | 10 | Webhook CRUD + testing + delivery logs |
 | `api_keys_*` | 5 | API token management |
 | `reports_*` | 7 | VAT reports + financial reports |
+| `balance_*` | 6 | Trial balance upload, parsed accounts, balance analysis |
 | `exports_*` | 1 | Export file downloads |
 | `import_*` | 8 | CSV/XLSX/XML import for clients, products, invoices |
 | `borderou_*` | 8 | Bank reconciliation (borderou) |
@@ -255,6 +258,19 @@ You: What's the ANAF sync status for my company?
 AI: [calls anaf_status]
     Last sync: 2 hours ago, 156 invoices synced, token valid until March 16
 ```
+
+### Upload a trial balance
+
+```
+You: Upload last month's trial balance, it's at ~/Documents/balanta-2026-10.pdf
+
+AI: [calls balance_upload with filePath=/Users/ana/Documents/balanta-2026-10.pdf]
+    Stored for 2026-10, status pending
+    [calls balance_list with year=2026]
+    October 2026: completed, 81 accounts
+```
+
+On the hosted connector the assistant calls `balance_upload` without a path and gives you a link where you choose the PDF. See [Files on the hosted connector](#files-on-the-hosted-connector).
 
 ### Generate a monthly report
 
@@ -299,12 +315,43 @@ curl -X POST http://127.0.0.1:3000/mcp \
   -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"system_health","arguments":{}}}'
 ```
 
+### Files on the hosted connector
+
+Over HTTP the server runs on another machine than the user, so a path argument would name a file on the server. Every tool argument that is a local path (`filePath`, `outFile`, `outputPath`, `attachmentPaths` and the like) is refused there, before the tool runs. `src/hosted.ts` holds the list.
+
+Three upload tools work without a path: `balance_upload`, `import_upload` and `borderou_upload`. Called without `filePath`, they upload nothing and return a link:
+
+```json
+{
+  "uploadUrl": "https://mcp.storno.ro/upload/<ticket>",
+  "expiresInMinutes": 10,
+  "accepts": "PDF, up to 10 MB"
+}
+```
+
+The user opens the link in a browser and chooses the file. A client with a shell on the user's computer can post it instead:
+
+```bash
+curl -F "file=@/absolute/path/balanta.pdf" "https://mcp.storno.ro/upload/<ticket>"
+```
+
+The server forwards the file to the Storno API with the token of the session that asked for the link, for the company and the options of that tool call.
+
+- A link takes one successful upload and expires after 10 minutes. A refused file can be replaced up to 5 times.
+- Anyone who has the link can upload one file into that company until it expires.
+- Links live in the memory of the server process. A restart drops the pending ones, and the server must run as a single process.
+- The reverse proxy must let through request bodies of 21 MB on `/upload/` (in nginx, `client_max_body_size 21m`), the largest file plus the multipart envelope.
+- The public address in the link comes from `X-Forwarded-Proto` and `X-Forwarded-Host`, or from `STORNO_PUBLIC_URL` when set.
+
+The other file tools (`dosare_files_upload`, `declarations_upload`, `companies_upload_logo`, `backup_restore`, the downloads that write `outFile`, the `agent_*` tools) need the connector on the user's computer. An HTTP server that runs on the user's own computer keeps local paths with `STORNO_ALLOW_LOCAL_FILES=1`.
+
 ## Development
 
 ```bash
 npm run dev      # Watch mode (recompile on changes)
 npm run build    # Production build
 npm run start    # Start MCP server (stdio)
+npm test         # Build, then run the tests in test/ (node --test, no extra dependencies)
 ```
 
 ## Architecture
@@ -315,6 +362,9 @@ storno-cli/
 │   ├── index.ts          # Entry point — dispatches to stdio or HTTP transport
 │   ├── server.ts         # McpServer factory (creates server + registers all tools)
 │   ├── http-server.ts    # Streamable HTTP transport with session management
+│   ├── hosted.ts         # Hosted mode: refuses local path arguments over HTTP
+│   ├── upload-tickets.ts # Upload links issued by the upload tools
+│   ├── upload-endpoint.ts # GET and POST /upload/<ticket>
 │   ├── config.ts         # Environment configuration
 │   ├── client.ts         # HTTP client with JWT auth + auto-refresh
 │   ├── tools/            # 40 tool domain files (237 tools total)
@@ -325,6 +375,7 @@ storno-cli/
 │   └── utils/
 │       ├── errors.ts     # AI-readable error formatting
 │       └── pagination.ts # Pagination helpers
+├── test/                 # node --test suites, run against dist/
 ├── dist/                 # Compiled JavaScript output
 ├── package.json
 ├── tsconfig.json

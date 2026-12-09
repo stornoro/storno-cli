@@ -128,6 +128,7 @@ const EXPLICIT: Record<string, Hints> = {
   import_upload: WRITE,
   import_execute: WRITE,
   borderou_upload: WRITE,
+  balance_upload: WRITE,                  // replaces the balance of the month the PDF is for
   dosare_files_upload: WRITE,
   declarations_upload: WRITE,
   spv_document_upload: WRITE,             // stores the PDF the agent fetched

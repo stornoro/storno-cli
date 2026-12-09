@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { apiRequest } from '../client.js';
 import { formatResponse, notAuthenticated, noCompanySelected } from '../utils/errors.js';
 import { getConfig } from '../config.js';
+import { isHosted } from '../hosted.js';
+import { uploadLinkResponse } from '../upload-tickets.js';
 
 function getCompanyId(params: Record<string, unknown>): string | null {
   return (params.companyId as string) || getConfig().companyId;
@@ -144,9 +146,9 @@ export const tools = [
   {
     name: 'import_upload',
     description:
-      'Upload a file (CSV, XLSX, XML, or ZIP) to start a new import job. Requires importType (clients, suppliers, products, invoices_issued, invoices_received, recurring_invoices, platform_sales, receipts, payments) and source (smartbill, saga, oblio, fgo, facturis_online, easybill, ciel, factureaza, facturare_pro, icefact, bolt, facturis, emag, uber, glovo, tazz, woocommerce, prestashop, cash_register, efactura, generic). Platform statements (uber, bolt, glovo, tazz) use importType platform_sales and become one sales invoice to the platform plus the commission purchase invoice per group; shop exports (woocommerce, prestashop) use invoices_issued; the A4200 XML or a ZIP of a month exported by a fiscal cash register uses source cash_register with importType receipts. The invoice report of another invoicing or accounting program (or any spreadsheet, source generic) uses importType invoices_issued or invoices_received: one row per invoice or one row per invoice line, the mapping is suggested from the usual column names, collection status is read from the file and missing clients are created; the invoice XML those programs export for the accountant (<Facturi><Factura>, .xml with source smartbill, saga, oblio, fgo or generic) is read as well. A supplier list exported by another program (or any spreadsheet, source generic) uses importType suppliers: suppliers already known by fiscal code are not duplicated, only completed with the fields they miss. The facturis sales journal also reads columns added to it by their usual names (due date, amount left to pay, paid amount, state, reversed invoice). The invoice target field stornoOf holds the number of the invoice a storno reverses: the storno is linked to it and gets status refund. e-Factura XML (UBL Invoice or CreditNote, one .xml file or a .zip of up to 5000 of them) uses source efactura with importType invoices_issued or invoices_received: the invoices are kept as history with status synced and are never sent to ANAF, a credit note becomes a negative invoice linked to the invoice it names, an invoice of another company is refused with a row error, and numbers already present are skipped. Collections of issued invoices use importType payments (every source that imports invoices, including facturis and generic): one row per payment with invoiceNumber and amount (required), series, paymentDate, paymentMethod, reference, notes. The invoice is found by number, several rows for one invoice are its partial payments, a payment larger than what is left to pay is a row error, and importing the same file again adds nothing. Returns the created import job with preview data.',
+      'Upload a file (CSV, XLSX, XML, or ZIP) to start a new import job. Requires importType (clients, suppliers, products, invoices_issued, invoices_received, recurring_invoices, platform_sales, receipts, payments) and source (smartbill, saga, oblio, fgo, facturis_online, easybill, ciel, factureaza, facturare_pro, icefact, bolt, facturis, emag, uber, glovo, tazz, woocommerce, prestashop, cash_register, efactura, generic). Platform statements (uber, bolt, glovo, tazz) use importType platform_sales and become one sales invoice to the platform plus the commission purchase invoice per group; shop exports (woocommerce, prestashop) use invoices_issued; the A4200 XML or a ZIP of a month exported by a fiscal cash register uses source cash_register with importType receipts. The invoice report of another invoicing or accounting program (or any spreadsheet, source generic) uses importType invoices_issued or invoices_received: one row per invoice or one row per invoice line, the mapping is suggested from the usual column names, collection status is read from the file and missing clients are created; the invoice XML those programs export for the accountant (<Facturi><Factura>, .xml with source smartbill, saga, oblio, fgo or generic) is read as well. A supplier list exported by another program (or any spreadsheet, source generic) uses importType suppliers: suppliers already known by fiscal code are not duplicated, only completed with the fields they miss. The facturis sales journal also reads columns added to it by their usual names (due date, amount left to pay, paid amount, state, reversed invoice). The invoice target field stornoOf holds the number of the invoice a storno reverses: the storno is linked to it and gets status refund. e-Factura XML (UBL Invoice or CreditNote, one .xml file or a .zip of up to 5000 of them) uses source efactura with importType invoices_issued or invoices_received: the invoices are kept as history with status synced and are never sent to ANAF, a credit note becomes a negative invoice linked to the invoice it names, an invoice of another company is refused with a row error, and numbers already present are skipped. Collections of issued invoices use importType payments (every source that imports invoices, including facturis and generic): one row per payment with invoiceNumber and amount (required), series, paymentDate, paymentMethod, reference, notes. The invoice is found by number, several rows for one invoice are its partial payments, a payment larger than what is left to pay is a row error, and importing the same file again adds nothing. Returns the created import job with preview data. On the hosted connector (mcp.storno.ro) the server cannot read the user\'s disk: call the tool without filePath and it returns uploadUrl, a link valid 10 minutes for one upload, which the user opens to choose the file; then find the job with import_history.',
     inputSchema: z.object({
-      filePath: z.string().describe('Absolute path to the file to upload (CSV, XLSX, XML, or a ZIP of A4200 or e-Factura XML files)'),
+      filePath: z.string().optional().describe('Absolute path to the file to upload (CSV, XLSX, XML, or a ZIP of A4200 or e-Factura XML files). Required when the connector runs on the user\'s computer; leave it out on the hosted connector to get an upload link'),
       importType: z
         .enum(['clients', 'suppliers', 'products', 'invoices_issued', 'invoices_received', 'recurring_invoices', 'platform_sales', 'receipts', 'payments'])
         .describe('Type of data being imported'),
@@ -168,10 +170,28 @@ export const tools = [
       if (!companyId) return noCompanySelected();
 
       const { filePath, importType, source } = params as {
-        filePath: string;
+        filePath?: string;
         importType: string;
         source: string;
       };
+
+      if (!filePath) {
+        if (!isHosted()) return 'Error: filePath is required: the absolute path of the file on this computer.';
+        return uploadLinkResponse(
+          {
+            tool: 'import_upload',
+            apiPath: '/api/v1/import/upload',
+            fieldName: 'file',
+            formFields: { importType, source },
+            companyId,
+            extensions: ['csv', 'xlsx', 'xml', 'zip'],
+            maxBytes: 20 * 1024 * 1024,
+            title: 'Fișier de import',
+            followUp: 'import_history to find the new job, then import_preview',
+          },
+          getConfig().token as string,
+        );
+      }
 
       const result = await apiRequest('/api/v1/import/upload', {
         method: 'POST',
