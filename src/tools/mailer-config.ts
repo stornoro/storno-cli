@@ -20,7 +20,7 @@ export const tools = [
   {
     name: 'mailer_config_update',
     description:
-      'Create or update the organization\'s custom email sender (Business plan only). Invoices, receipts, and delivery notes to clients are then sent through this SMTP server from your own address. Omit the password on update to keep the saved one.',
+      'Create or update the organization\'s custom email sender (Business plan only). Invoices, receipts, and delivery notes to clients are then sent through this SMTP server from your own address. Omit the password on update to keep the saved one; a changed host needs the password again.',
     inputSchema: z.object({
       enabled: z.boolean().optional().describe('Enable or disable the custom sender'),
       host: z.string().optional().describe('SMTP host (e.g., "smtp.example.com")'),

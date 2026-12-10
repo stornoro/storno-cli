@@ -3449,7 +3449,7 @@ Remove the authenticator app (TOTP) and the backup codes of a user who is locked
 
 ### `admin_user_revoke_sessions`
 
-Sign a user out everywhere by deleting all of their refresh tokens. Needs a super admin account. Access tokens (JWT) already issued stay valid until they expire, up to one hour, because they cannot be revoked. The answer says when that is. API tokens and the password are not touched. Refused for another super admin. Audit-logged.
+Sign a user out everywhere: deletes all of their refresh tokens and raises their session version, so access tokens (JWT) already issued are refused at once. Needs a super admin account. Only a token issued before session versions existed can live until it expires, up to one hour, and the answer says when that is. API tokens and the password are not touched. Refused for another super admin. Audit-logged.
 
 **Parameters:**
 
@@ -4201,7 +4201,7 @@ Get the organization's custom email sender (SMTP) configuration (Business plan).
 
 ### `mailer_config_update`
 
-Create or update the organization's custom email sender (Business plan only). Client documents are then sent through this SMTP server from your own address. Omit the password on update to keep the saved one.
+Create or update the organization's custom email sender (Business plan only). Client documents are then sent through this SMTP server from your own address. Omit the password on update to keep the saved one; a changed host needs the password again.
 
 **Parameters:**
 

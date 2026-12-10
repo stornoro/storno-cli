@@ -247,7 +247,7 @@ export const tools = [
   {
     name: 'admin_user_revoke_sessions',
     description:
-      'Sign a user out everywhere by deleting all of their refresh tokens. Needs a super admin account. Access tokens (JWT) already issued stay valid until they expire, up to one hour, because they cannot be revoked. The answer says when that is. API tokens and the password are not touched. Refused for another super admin. Audit-logged.',
+      'Sign a user out everywhere: deletes all of their refresh tokens and raises their session version, so access tokens (JWT) already issued are refused at once. Needs a super admin account. Only a token issued before session versions existed can live until it expires, up to one hour, and the answer says when that is. API tokens and the password are not touched. Refused for another super admin. Audit-logged.',
     inputSchema: z.object({
       userId: z.string().describe('User UUID'),
     }),
