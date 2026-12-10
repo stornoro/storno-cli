@@ -656,4 +656,16 @@ export const tools = [
       return formatResponse(res);
     },
   },
+
+  {
+    name: 'admin_telemetry_instances',
+    description:
+      'List the self-hosted instances that report anonymous daily telemetry to the platform. Needs a super admin account. Returns a summary (total, established, verified, new, active in the last 7 and 30 days, instances per version and per edition), one row per instance (random instance id, edition, version, PHP version, first and last seen, verified flag, days reported, established flag, organization, user, company and invoice-this-month counts) and the usage events of the last 30 days. Established means reported on at least 3 different days in the last 90; new is total minus established. The active counts, the version and edition breakdowns and the events count established instances only. Verified means a licensed install whose report signature checked out; numbers from unverified instances are indicative. An empty list is normal right after the first release that reports.',
+    inputSchema: z.object({}),
+    handler: async (_params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const res = await apiRequest('/api/v1/admin/telemetry/instances');
+      return formatResponse(res);
+    },
+  },
 ];

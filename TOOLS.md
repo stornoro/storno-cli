@@ -62,7 +62,7 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 
 ### Tool annotations
 
-Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 195 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 47 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 45 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
+Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 196 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 47 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 45 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
 
 ---
 
@@ -3604,6 +3604,12 @@ Get the revenue view: MRR and ARR in bani (RON cents), subscriptions by billing 
 ### `admin_metrics`
 
 Get SaaS metrics: MRR, ARR, churn rate, trial conversion rate, subscriptions by plan, trials expiring this week and platform totals. Needs a super admin account. The revenue figures are the same as in admin_revenue. Amounts are in bani (RON cents).
+
+*No parameters required.*
+
+### `admin_telemetry_instances`
+
+List the self-hosted instances that report anonymous daily telemetry to the platform. Needs a super admin account. Returns a summary (total, established, verified, new, active in the last 7 and 30 days, instances per version and per edition), one row per instance (random instance id, edition, version, PHP version, first and last seen, verified flag, days reported, established flag, organization, user, company and invoice-this-month counts) and the usage events of the last 30 days. Established means reported on at least 3 different days in the last 90; new is total minus established. The active counts, the version and edition breakdowns and the events count established instances only. Verified means a licensed install whose report signature checked out; numbers from unverified instances are indicative. An empty list is normal right after the first release that reports.
 
 *No parameters required.*
 
