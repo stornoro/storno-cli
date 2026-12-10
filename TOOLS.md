@@ -62,7 +62,7 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 
 ### Tool annotations
 
-Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 186 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 44 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 44 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
+Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 195 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 47 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 45 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
 
 ---
 
@@ -3360,43 +3360,127 @@ Download a generated export file (ZIP archive). Export files are single-use and 
 
 ## Admin
 
+Every admin tool needs a super admin account. The list tools clamp `limit` to 20.
+
 ### `admin_organizations`
 
-List all organizations on the platform with pagination and filtering. SUPER_ADMIN only. Returns organization details including owner info, subscription plan, member/company/invoice counts, and ANAF token status.
+List organizations across the platform with filters and sorting. Needs a super admin account. Use it to find a customer, to list trials or suspended organizations, or to see who is past due. Each row has the plan and effective plan, member and company counts, owner email, invoices used this month against the limit, subscription status, trial end, dunning date and whether a licence key exists.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `page` | number | No | Page number for pagination (default: 1) |
-| `limit` | number | No | Items per page (default: 50, max: 200) |
-| `search` | string | No | Search by organization name or owner name/email |
-| `status` | enum(active, trial, suspended) | No | Filter by organization status: active, trial, or suspended |
-| `plan` | string | No | Filter by subscription plan type |
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (default: 10, max: 20, larger values are clamped) |
+| `search` | string | No | Partial match on organization name or slug |
+| `plan` | string | No | Stored plan, for example freemium, starter, professional or business |
+| `status` | string | No | Stripe subscription status: active, trialing, past_due, unpaid, canceled and so on. Use "none" for organizations that never had a subscription |
+| `active` | boolean | No | true for active organizations, false for suspended ones |
+| `trial` | enum(active, expired) | No | active: local trial still running. expired: trial end date is in the past |
+| `sort` | enum(createdAt, name) | No | Sort field (default: createdAt) |
+| `order` | enum(asc, desc) | No | Sort direction (default: desc) |
+
+### `admin_organization_get`
+
+Get the full support file of one organization. Needs a super admin account. Use it before changing a plan or answering a billing question. Returns plan and effective plan, limits, usage percentages, Stripe ids, subscription status and billing interval, dunning state, licence keys without the key itself, members and companies.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `organizationId` | string | Yes | Organization UUID |
+
+### `admin_organization_update`
+
+Change the stored plan, the suspended state or the trial end of one organization. Needs a super admin account. The change is local to Storno: it does not call Stripe, and a later Stripe sync can overwrite the plan of an organization that has a subscription. Check the warnings in the answer: stripe_managed means Stripe owns the plan, plan_not_effective means the stored plan is not granted by the subscription state so it has no effect. The change is audit-logged. Fields you leave out are not changed.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `organizationId` | string | Yes | Organization UUID |
+| `plan` | enum(freemium, starter, professional, business) | No | New stored plan. freemium is the no-paid-plan value |
+| `isActive` | boolean | No | false suspends the organization, true reactivates it |
+| `trialEndsAt` | string \| null | No | Trial end as YYYY-MM-DD (runs to the end of that day) or an ISO 8601 date-time with offset, at most one year ahead. null clears the trial |
 
 ### `admin_stats`
 
-Get platform-wide statistics including user counts, organization metrics, company sync status, invoice totals, and system info. SUPER_ADMIN only. Results are typically cached for 5 minutes.
+Get platform-wide statistics including user counts, organization metrics, company sync status, invoice totals, and system info. Needs a super admin account. Results are typically cached for 5 minutes.
 
 *No parameters required.*
 
 ### `admin_users`
 
-List all users on the platform with pagination and filtering. SUPER_ADMIN only. Returns user account details, verification status, role, last login timestamp, and organization memberships.
+List users across the platform with filters and sorting. Needs a super admin account. Use it to find an account by name or email, to list unverified or inactive users, or to list the super admins. Each row has the account fields, last login and the organizations the user belongs to with plan and role.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `page` | number | No | Page number for pagination (default: 1) |
-| `limit` | number | No | Items per page (default: 50, max: 200) |
-| `search` | string | No | Search by user name or email address |
-| `status` | enum(active, inactive, verified, unverified) | No | Filter by user status: active, inactive, verified, or unverified |
-| `role` | string | No | Filter by user system role |
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (default: 10, max: 20, larger values are clamped) |
+| `search` | string | No | Partial match on email, first name or last name |
+| `active` | boolean | No | true for active accounts, false for deactivated ones |
+| `verified` | boolean | No | true for accounts with a verified email, false for unverified ones |
+| `role` | enum(super_admin) | No | super_admin lists only platform super admins |
+| `sort` | enum(createdAt, lastConnectedAt, email) | No | Sort field (default: createdAt) |
+| `order` | enum(asc, desc) | No | Sort direction (default: desc) |
+
+### `admin_user_get`
+
+Get the full file of one user. Needs a super admin account. Use it to debug a login problem or a compromised account. Returns memberships and companies, sign-in methods, 2FA and passkey state, devices, API tokens, OAuth apps, ANAF tokens, the count of active refresh tokens, the last 20 logins and the last 20 audit rows. It never returns secrets or token values.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `userId` | string | Yes | User UUID |
+
+### `admin_user_reset_2fa`
+
+Remove the authenticator app (TOTP) and the backup codes of a user who is locked out. Needs a super admin account. Passkeys are kept unless passkeys is true. The password and the sessions already open are not touched. Refused for another super admin. The user can sign in with the password alone afterwards and set up 2FA again. Audit-logged.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `userId` | string | Yes | User UUID |
+| `passkeys` | boolean | No | true also deletes every passkey of the user. Default false |
+
+### `admin_user_revoke_sessions`
+
+Sign a user out everywhere by deleting all of their refresh tokens. Needs a super admin account. Access tokens (JWT) already issued stay valid until they expire, up to one hour, because they cannot be revoked. The answer says when that is. API tokens and the password are not touched. Refused for another super admin. Audit-logged.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `userId` | string | Yes | User UUID |
+
+### `admin_user_revoke_api_token`
+
+Revoke one API token of a user, for example a leaked one. Needs a super admin account. Take the token id from admin_user_get, field apiTokens. Revoking is permanent and has the same effect as the owner deleting the token. A token that is already revoked answers with alreadyRevoked true. Refused for another super admin. Audit-logged.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `userId` | string | Yes | UUID of the user who owns the token |
+| `tokenId` | string | Yes | API token UUID, from admin_user_get |
+
+### `admin_user_send_password_reset`
+
+Email a password reset link to a user. Needs a super admin account. The link is valid for 2 hours and replaces any earlier unused link. It does not change the password and does not end open sessions, use admin_user_revoke_sessions for that. Answers 409 for an inactive or deleted user and 403 for another super admin. Audit-logged.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `userId` | string | Yes | User UUID |
 
 ### `admin_audit_logs`
 
-List platform audit log entries (create/update/delete/impersonate actions on invoices, clients, companies, users...). SUPER_ADMIN only. Supports excluding known users (e.g. the admin's own account) and system actors so real customer activity stands out.
+List platform audit log entries (create/update/delete/impersonate actions on invoices, clients, companies, users...). Needs a super admin account. Supports excluding known users (e.g. the admin's own account) and system actors so real customer activity stands out.
 
 **Parameters:**
 
@@ -3406,12 +3490,12 @@ List platform audit log entries (create/update/delete/impersonate actions on inv
 | `limit` | number | No | Items per page (default: 25, max: 100) |
 | `search` | string | No | Partial match on entity type, entity id or user email |
 | `action` | enum(create, update, delete, impersonate) | No | Filter by action |
-| `entityType` | string | No | Filter by entity short name, e.g. `Invoice`, `Client`, `Company`, `User` |
-| `exclude` | string | No | Comma-separated user emails to hide, plus the keyword `system` to hide rows without a user (workers, webhooks, CLI). Example: `contact@example.com,system` |
+| `entityType` | string | No | Filter by entity short name, e.g. Invoice, Client, Company, User |
+| `exclude` | string | No | Comma-separated user emails to hide, plus the keyword "system" to hide rows without a user (workers, webhooks, CLI). Example: "contact@example.com,system" |
 
 ### `admin_activity`
 
-Per-user platform activity over the last N days, aggregated from the audit log: actions, active days, invoices created, invoices issued, last activity, organizations. SUPER_ADMIN only. Use to find who uses the platform regularly and who issues invoices continuously; sorted by invoices issued, then invoices created and active days.
+Per-user platform activity over the last N days, aggregated from the audit log: actions, active days, invoices created, invoices issued, last activity, organizations. Needs a super admin account. Use to find who uses the platform regularly and who issues invoices continuously; sorted by invoices issued, then invoices created and active days.
 
 **Parameters:**
 
@@ -3420,6 +3504,108 @@ Per-user platform activity over the last N days, aggregated from the audit log: 
 | `days` | number | No | Window in days (default: 30, max: 365) |
 | `limit` | number | No | Max users returned (default: 25, max: 100) |
 | `exclude` | string | No | Comma-separated user emails to leave out, e.g. the admin's own account |
+
+### `admin_version_overrides`
+
+List the per-platform version-gate overrides for the mobile app. Needs a super admin account. Returns one entry per supported platform (ios/android/huawei) with the deploy-time YAML defaults, the live DB override (if any), and the merged effective values that drive /api/v1/version. Use admin_version_override_update to flip the kill switch.
+
+*No parameters required.*
+
+### `admin_version_override_update`
+
+Set or clear per-field version-gate overrides for one mobile platform. Needs a super admin account. Each override field is independent — set a string to override, set null to clear, omit to leave as-is. Audit-logged. Bumping `minOverride` to a value above the live install ratchets the in-app blocker on instantly without a redeploy.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `platform` | enum(ios, android, huawei) | Yes | Mobile platform to override. |
+| `minOverride` | string \| null | No | Lowest supported semver, e.g. "1.4.5". null clears, omit to leave as-is. |
+| `latestOverride` | string \| null | No | Latest published semver. Bumping this promotes clients to the recommended-update prompt. |
+| `storeUrlOverride` | string \| null | No | Override the deep link the Update button opens (rare — only when a store URL changes mid-incident). |
+| `releaseNotesUrlOverride` | string \| null | No | Optional "what's new" URL shown next to the Update button. |
+| `messageOverride` | object \| null | No | Locale-keyed message shown under the prompt, e.g. {"ro": "Critical security update.", "en": "Critical security update."}. {} or null clears. |
+| `notify` | boolean | No | When true, fan out an in-app notification + push to every active user on the platform whose last reported version is below the new effective min/latest. Default off — pass true for ratchets, leave false for silent corrections. |
+
+### `admin_email_log`
+
+List lifecycle email log entries with filtering and pagination. Needs a super admin account. Returns sent/skipped/failed lifecycle emails across all categories (re_engagement, trial_ended, feature_drip, account_without_login, first_company_created, first_invoice_created, dunning, trial_expiration). Use to audit delivery, debug suppressions, or check drip cadence.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (default: 25, max: 100) |
+| `category` | string | No | Filter by email category, e.g. re_engagement, trial_ended, feature_drip |
+| `recipientEmail` | string | No | Filter by recipient email (partial match) |
+| `userId` | string | No | Filter by sender/associated user UUID |
+| `organizationId` | string | No | Filter by organization UUID. Matches document emails of its companies and lifecycle emails sent to its members |
+| `status` | enum(sent, failed, delivered, bounced) | No | Filter by delivery status |
+| `dateFrom` | string | No | Filter entries sent on or after this ISO 8601 date, e.g. 2026-05-01 |
+| `dateTo` | string | No | Filter entries sent on or before this ISO 8601 date, e.g. 2026-05-31 |
+
+### `admin_health_summary`
+
+Platform health in one call: counts of broken ANAF tokens, stale syncs, SPV errors, rejected invoices, failed e-Transport and declarations, the failed and pending message queue, and failed webhooks, imports, backups and push sends. Needs a super admin account. Use it first when asked whether anything is broken, then go to admin_health_anaf, admin_health_queue or admin_health_failures for the rows. Also returns the time windows the counts use.
+
+*No parameters required.*
+
+### `admin_health_anaf`
+
+List companies that have an ANAF problem, worst first: token expired, expiring or missing, sync stale, SPV access error, rejected invoices, failed e-Transport or failed declarations. Needs a super admin account. Use it to find which customers to contact. Each row has the company, organization and owner email, the problem list, token and sync state and the latest error per kind. Filter to one problem with the problem parameter.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (default: 10, max: 20, larger values are clamped) |
+| `days` | number | No | Window for counting failed documents (default: 30, max: 365) |
+| `problem` | enum(token, sync, spv, invoices, etransport, declarations) | No | Only companies with this problem |
+| `search` | string | No | Partial match on company name or CUI |
+
+### `admin_health_anaf_company`
+
+Get the ANAF health of one company in detail. Needs a super admin account. Use it after admin_health_anaf to see why a company is listed. Returns every token that could serve the company with its state and whether it is validated for the CUI, plus up to 20 failing invoices, e-Invoice submissions, e-Transport delivery notes and declarations with the full error text.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `companyId` | string | Yes | Company UUID |
+| `days` | number | No | Window for failing documents (default: 30, max: 365) |
+
+### `admin_health_queue`
+
+Inspect the failed message queue. Needs a super admin account. Use it when background work seems stuck. Returns the failed and pending counts, the async transport kind, the 50 latest failed messages with class, error and retry count, and a count of failed messages per class. It only reads: it does not retry or delete anything.
+
+*No parameters required.*
+
+### `admin_health_failures`
+
+List failed background jobs of one kind across all customers, newest first: webhook deliveries, imports, backups or push notifications. Needs a super admin account. Use it after admin_health_summary shows a count above zero. Each row has the error, the organization, company and user, and details of the kind.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `kind` | enum(webhook, import, backup, push) | Yes | Which kind of failure to list |
+| `days` | number | No | Window in days (default: 7, max: 365) |
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (default: 10, max: 20, larger values are clamped) |
+
+### `admin_revenue`
+
+Get the revenue view: MRR and ARR in bani (RON cents), subscriptions by billing interval, revenue by plan, trialing subscriptions and their pipeline, past due and canceling counts, organizations at risk, plan distribution and the latest subscriptions. Needs a super admin account. MRR counts only active subscriptions; check mrrEstimatedCount for how many amounts are an estimate.
+
+*No parameters required.*
+
+### `admin_metrics`
+
+Get SaaS metrics: MRR, ARR, churn rate, trial conversion rate, subscriptions by plan, trials expiring this week and platform totals. Needs a super admin account. The revenue figures are the same as in admin_revenue. Amounts are in bani (RON cents).
+
+*No parameters required.*
 
 ---
 
