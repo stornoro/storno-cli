@@ -208,7 +208,7 @@ Also sets the automatic overdue reminders. `overdueRemindersEnabled` turns them 
 | `overdueReminderSteps` | object[] \| null | No | 1 to 5 steps of `{ days, subject, body }`. `days` is 1-365 after the due date and unique; `subject` (one line, up to 200 characters, no `<` or `>`) and `body` (up to 5000 characters) are optional and fall back to the default text. `null` restores the default steps (3, 7 and 14 days). Variables: `[[client_name]]`, `[[invoice_number]]`, `[[total]]`, `[[balance]]`, `[[currency]]`, `[[due_date]]`, `[[issue_date]]`, `[[days_overdue]]`, `[[company_name]]`, `[[client_outstanding]]` |
 | `archiveEnabled` | boolean | No | Enable automatic archiving |
 | `archiveRetentionYears` | number | No | Years to retain archived data (1-50) |
-| `enabledModules` | string[] \| null | No | Array of enabled module keys for sidebar visibility (null = all enabled). Valid keys: `delivery_notes`, `receipts`, `proforma_invoices`, `recurring_invoices`, `reports`, `efactura`, `spv_messages` |
+| `enabledModules` | string[] \| null | No | Array of enabled module keys for sidebar visibility (null = every module except `pos`). Valid keys: `delivery_notes`, `receipts`, `proforma_invoices`, `recurring_invoices`, `reports`, `cash_register`, `efactura`, `spv_messages`, `pos`. `pos` (mobile point of sale) is opt-in: it is off unless listed, so send the full list to turn it on without switching the others off |
 
 ### `companies_overdue_reminders_backlog`
 

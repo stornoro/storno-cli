@@ -122,10 +122,10 @@ export const tools = [
         .optional()
         .describe('Years to retain archived data (1-50)'),
       enabledModules: z
-        .array(z.enum(['delivery_notes', 'receipts', 'proforma_invoices', 'recurring_invoices', 'reports', 'efactura', 'spv_messages']))
+        .array(z.enum(['delivery_notes', 'receipts', 'proforma_invoices', 'recurring_invoices', 'reports', 'cash_register', 'efactura', 'spv_messages', 'pos']))
         .nullable()
         .optional()
-        .describe('Array of enabled module keys for sidebar visibility (null = all enabled). Valid keys: delivery_notes, receipts, proforma_invoices, recurring_invoices, reports, efactura, spv_messages'),
+        .describe('Array of enabled module keys for sidebar visibility (null = every module except pos). Valid keys: delivery_notes, receipts, proforma_invoices, recurring_invoices, reports, cash_register, efactura, spv_messages, pos. pos (mobile point of sale) is opt-in: it is off unless listed, so send the full list to turn it on without switching the others off'),
     }),
     handler: async (params: Record<string, unknown>): Promise<string> => {
       if (!getConfig().token) return notAuthenticated();
