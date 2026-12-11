@@ -114,6 +114,7 @@ const EXPLICIT: Record<string, Hints> = {
   invoices_overdue_reminders: WRITE_IDEMPOTENT,
   companies_overdue_reminders_backlog: WRITE_EXTERNAL, // mails clients
   invoices_bulk_mark_paid: WRITE_IDEMPOTENT,
+  invoices_set_paid: WRITE_IDEMPOTENT,
   invoices_share_links_create: WRITE,
   licensing_create_key: WRITE,
   oauth2_clients_rotate_secret: WRITE,

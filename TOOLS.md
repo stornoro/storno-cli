@@ -58,7 +58,7 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 - [Calendar subscription](#calendar-subscription)
 - [Integrations (partner platforms)](#integrations-partner-platforms)
 
-**Total tools: 382**
+**Total tools: 383**
 
 ### Tool annotations
 
@@ -690,6 +690,20 @@ Create storno (refund/credit note) invoices for multiple invoices. Only outgoing
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `ids` | array | Yes | Array of invoice UUIDs to create storno for (1-100) |
+| `companyId` | string | No | Company UUID override (uses active company if not set) |
+
+### `invoices_set_paid`
+
+Mark one invoice as paid in full, or remove its payments. Idempotent. For a partial payment use `payments_create`.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `uuid` | string | Yes | Invoice UUID |
+| `paid` | boolean | Yes | `true` records one payment for the remaining balance, `false` deletes every payment on the invoice |
+| `paymentMethod` | string | No | Payment method, with `paid: true` (default: bank_transfer) |
+| `paidAt` | string | No | Payment date in ISO 8601 format (YYYY-MM-DD), with `paid: true`. Defaults to now. |
 | `companyId` | string | No | Company UUID override (uses active company if not set) |
 
 ### `invoices_bulk_mark_paid`

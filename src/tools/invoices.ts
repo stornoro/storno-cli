@@ -1298,6 +1298,51 @@ export const tools = [
   },
 
   {
+    name: 'invoices_set_paid',
+    description:
+      'Mark one invoice as paid in full, or remove its payments. paid=true records one payment for the remaining balance (paymentMethod defaults to "bank_transfer"); paid=false deletes every payment on the invoice. Idempotent: an invoice already in the requested state is returned unchanged. For a partial payment use payments_create.',
+    inputSchema: z.object({
+      uuid: z.string().describe('Invoice UUID'),
+      paid: z.boolean().describe('true = settle the remaining balance, false = remove all payments'),
+      paymentMethod: z
+        .string()
+        .optional()
+        .describe('Payment method, with paid=true (default: bank_transfer)'),
+      paidAt: z
+        .string()
+        .optional()
+        .describe('Payment date in ISO 8601 format (YYYY-MM-DD), with paid=true. Defaults to now.'),
+      companyId: z
+        .string()
+        .optional()
+        .describe('Company UUID override (uses active company if not set)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const companyId = getCompanyId(params);
+      if (!companyId) return noCompanySelected();
+
+      const { uuid, paid, paymentMethod, paidAt } = params as {
+        uuid: string;
+        paid: boolean;
+        paymentMethod?: string;
+        paidAt?: string;
+      };
+
+      const body: Record<string, unknown> = { paid };
+      if (paymentMethod !== undefined) body.paymentMethod = paymentMethod;
+      if (paidAt !== undefined) body.paidAt = paidAt;
+
+      const result = await apiRequest(`/api/v1/invoices/${uuid}/payment`, {
+        method: 'PATCH',
+        companyId,
+        body,
+      });
+      return formatResponse(result);
+    },
+  },
+
+  {
     name: 'invoices_bulk_mark_paid',
     description:
       'Mark multiple invoices as fully paid in batch. Creates payment records for each invoice\'s remaining balance. paymentMethod defaults to "bank_transfer". Returns count of updated invoices and any per-item errors.',
