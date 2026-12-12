@@ -203,7 +203,7 @@ export const tools = [
   {
     name: 'declarations_submit',
     description:
-      'Submit a declaration to ANAF. Generates XML, uploads to ANAF SPV, and begins async status polling. Works on "draft" or "validated" declarations.',
+      'File a declaration with ANAF, also from the remote MCP. ANAF accepts declarations only with the taxpayer\'s qualified certificate, so this queues the declaration (status "queued") for the Storno Agent: an agent with SPV monitoring enabled for the company files it within about 15 minutes, then the status moves to processing and accepted / rejected. On ANAF server errors (bd01, 5xx, timeouts) it is queued again automatically: 15 min, 30 min, 1 h, 2 h, then every 4 h, 8 retries in all; after that the status is "error" and the users are notified. The answer\'s `filing.agentListening` says whether an agent polled in the last hour; if false, start the agent and enable monitoring, or use declarations_file_via_agent from a local MCP. Works on "draft", "validated" and "error" declarations.',
     inputSchema: z.object({
       id: z.string().describe('Declaration UUID to submit'),
       companyId: z

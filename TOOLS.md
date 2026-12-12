@@ -4507,7 +4507,7 @@ Validate a declaration by generating and checking the XML output.
 
 ### `declarations_submit`
 
-Submit a declaration to ANAF. Generates XML, uploads, and begins async status polling.
+File a declaration with ANAF, also from the remote MCP. ANAF accepts declarations only with the taxpayer's qualified certificate, so the declaration is queued (status `queued`) for the Storno Agent. An agent with SPV monitoring enabled for the company files it within about 15 minutes; the status then moves to `processing` and `accepted` or `rejected`. On ANAF server errors (bd01, HTTP 5xx, timeouts) the declaration is queued again after 15 min, 30 min, 1 h, 2 h, then every 4 h: 8 retries over about a day, after which the status is `error` and the company's users are notified. Business refusals are not retried. The answer carries `filing.agentListening` (an agent polled the queue in the last hour) and `filing.agentLastSeenAt`. Works on `draft`, `validated` and `error` declarations.
 
 **Parameters:**
 
