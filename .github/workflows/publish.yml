@@ -73,6 +73,36 @@ jobs:
           echo "::error::storno-cli@$TAG_VERSION did not appear on the registry within 10 minutes"
           exit 1
 
+      # List the server in the official MCP Registry (registry.modelcontextprotocol.io),
+      # which MCP clients and directories read. It needs the npm package live first
+      # (checked above) and package.json "mcpName" equal to server.json "name". Login is
+      # GitHub OIDC for the io.github.stornoro namespace, no secret. server.json takes
+      # the tag's version, since a version can be published only once.
+      - name: Install cosign
+        if: github.ref_type == 'tag'
+        uses: sigstore/cosign-installer@v3
+
+      - name: Publish to the MCP Registry
+        if: github.ref_type == 'tag'
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.26
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          jq --arg v "$VERSION" '.version = $v | .packages[0].version = $v' server.json > server.tmp && mv server.tmp server.json
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+
       # Create a GitHub Release page for the tag with auto-generated notes
       # from PR titles + commits since the previous tag. Skipped on
       # workflow_dispatch where there's no tag to release against.

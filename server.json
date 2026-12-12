@@ -1,0 +1,42 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.stornoro/storno",
+  "title": "Storno.ro",
+  "description": "Romanian invoicing and ANAF: e-Factura, SPV, tax declarations, receipts, clients, reports",
+  "websiteUrl": "https://storno.ro",
+  "repository": {
+    "url": "https://github.com/stornoro/storno-cli",
+    "source": "github"
+  },
+  "version": "1.0.66",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "storno-cli",
+      "version": "1.0.66",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "STORNO_TOKEN",
+          "description": "Storno.ro API key or access token (Settings > API keys on app.storno.ro)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "STORNO_COMPANY_ID",
+          "description": "Default company UUID; tools also take companyId",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.storno.ro/mcp"
+    }
+  ]
+}
