@@ -3442,7 +3442,7 @@ List users across the platform with filters and sorting. Needs a super admin acc
 
 ### `admin_user_get`
 
-Get the full file of one user. Needs a super admin account. Use it to debug a login problem or a compromised account. Returns memberships and companies, sign-in methods, 2FA and passkey state, devices, API tokens, OAuth apps, ANAF tokens, the count of active refresh tokens, the last 20 logins and the last 20 audit rows. It never returns secrets or token values.
+Get the full file of one user. Needs a super admin account. Use it to debug a login problem or a compromised account. Returns memberships and companies, sign-in methods, 2FA and passkey state, devices, API tokens, OAuth apps, ANAF tokens, the count of active refresh tokens, the last 20 logins and the last 20 audit rows, and passwordLocked (true when the user cannot change or reset their own password). It never returns secrets or token values.
 
 **Parameters:**
 
@@ -3484,7 +3484,7 @@ Revoke one API token of a user, for example a leaked one. Needs a super admin ac
 
 ### `admin_user_send_password_reset`
 
-Email a password reset link to a user. Needs a super admin account. The link is valid for 2 hours and replaces any earlier unused link. It does not change the password and does not end open sessions, use admin_user_revoke_sessions for that. Answers 409 for an inactive or deleted user and 403 for another super admin. Audit-logged.
+Email a password reset link to a user. Needs a super admin account. The link is valid for 2 hours and replaces any earlier unused link. It does not change the password and does not end open sessions, use admin_user_revoke_sessions for that. Answers 409 for an inactive or deleted user, and 409 with code PASSWORD_LOCKED for a user whose password is locked (passwordLocked is true in admin_user_get), and 403 for another super admin. Audit-logged.
 
 **Parameters:**
 
