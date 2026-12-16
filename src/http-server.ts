@@ -380,7 +380,7 @@ export function startHttpServer(port: number, host: string): void {
     if (url.pathname === '/api/status' && req.method === 'GET') {
       const status = {
         server: 'storno-mcp',
-        version: '1.0.67',
+        version: '1.0.68',
         activeSessions: sessions.size,
         uptime: process.uptime(),
       };

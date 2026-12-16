@@ -75,6 +75,9 @@ const EXPLICIT: Record<string, Hints> = {
   reports_expenses: READ,
   reports_vs_normal: READ,
   search: READ,
+  products_aliases: READ,
+  products_grouping_suggestions: READ,
+  products_grouping_suggestion_accept: { ...DESTRUCTIVE, idempotentHint: false }, // merges products, no single-step undo
 
   // State transitions that are writes, not deletes
   declarations_validate: WRITE_IDEMPOTENT, // moves the declaration to "validated"
