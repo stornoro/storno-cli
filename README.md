@@ -4,7 +4,7 @@ A **Model Context Protocol (MCP) server** that exposes the entire [Storno.ro](ht
 
 ## Features
 
-- **405 tools** covering all Storno.ro API endpoints
+- **408 tools** covering all Storno.ro API endpoints
 - Full invoice lifecycle: create, issue, submit to ANAF, email, download PDF/XML
 - Proforma invoices, recurring invoices, delivery notes, credit notes
 - Client & product catalog, payment tracking, VAT rates
@@ -188,7 +188,7 @@ AI: [calls invoices_list — automatically uses XYZ SRL context]
 
 ## Tool Reference
 
-See [TOOLS.md](./TOOLS.md) for the complete reference of all 405 tools with descriptions and parameters.
+See [TOOLS.md](./TOOLS.md) for the complete reference of all 408 tools with descriptions and parameters.
 
 ### Tool Categories
 

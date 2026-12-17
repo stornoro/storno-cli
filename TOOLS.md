@@ -4720,6 +4720,21 @@ Store a fetched PDF (base64). **Parameters:** `uuid`, `statusCode`, `bodyBase64`
 
 ---
 
+## Remote signing (state only)
+
+Signing a PDF from the phone or another computer, on the user's own computer where the Storno agent runs and the token is plugged in. Paid plans only. A request carries the token PIN, sealed on the person's device for the agent's key, so the server cannot read it; it is void after 3 minutes and is handed to the agent once. A wrong PIN counts against the physical token, and after two in a row the agent blocks remote signing until it is unlocked at that computer.
+
+These tools read the state. Sending, cancelling and registering are refused for API keys and OAuth tokens: they are done from the mobile or web app, where the person types the PIN. All three need the `settings.view` scope.
+
+### `remote_signing_agents`
+Whether the plan allows remote signing (`available`), the limits, and the registered computers with `online`, `tokenPresent`, `locked` and their certificates.
+
+### `remote_signing_requests`
+The user's last 20 sign requests with state, failure reason and documents.
+
+### `remote_signing_request_get`
+One sign request. **Parameters:** `id`
+
 ## Fiscal Calendar
 
 The filing deadlines a company has to meet, derived from its profile — `vatPayer`, `vatPeriod` (monthly / quarterly), `incomeTaxPeriod`, `hasEmployees`, person or company (see `companies_update`) — and from its invoices: a period with an EU counterparty adds D390, a non-VAT payer with invoices from foreign suppliers gets D301. A deadline that falls on a Saturday, a Sunday or a Romanian legal holiday moves to the next working day. Members are notified 7, 3 and 1 days before an unfiled deadline (`fiscal.deadline`).

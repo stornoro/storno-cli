@@ -190,6 +190,9 @@ const EXPLICIT: Record<string, Hints> = {
   spv_sync_prepare: WRITE,
   spv_sync_agent_result: WRITE,
   agent_status: READ_EXTERNAL,            // the local Storno Agent
+  remote_signing_agents: READ,
+  remote_signing_requests: READ,
+  remote_signing_request_get: READ,
   agent_certificates: READ_EXTERNAL,
   agent_sign_pdf: WRITE_EXTERNAL,
   agent_submit_declaration_pdf: WRITE_EXTERNAL,

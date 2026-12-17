@@ -72,6 +72,7 @@ import { tools as insightsTools } from './tools/insights.js';
 import { tools as relatedTools } from './tools/related.js';
 import { tools as searchTools } from './tools/search.js';
 import { tools as agentTools } from './tools/agent.js';
+import { tools as remoteSigningTools } from './tools/remoteSigning.js';
 import { tools as partnersTools } from './tools/partners.js';
 import { tools as fleetTools } from './tools/fleet.js';
 import { tools as integrationsTools } from './tools/integrations.js';
@@ -141,6 +142,7 @@ export const allTools: ToolDef[] = [
   ...relatedTools,
   ...searchTools,
   ...agentTools,
+  ...remoteSigningTools,
   ...partnersTools,
   ...fleetTools,
   ...integrationsTools,
