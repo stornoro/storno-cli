@@ -12,7 +12,7 @@ export const tools = [
       date: z
         .string()
         .optional()
-        .describe('Specific date for rates (YYYY-MM-DD, defaults to latest available rates)'),
+        .describe('Tax date of an invoice (YYYY-MM-DD). Returns the rates that invoice uses: the last ones BNR published before that day. Without it, the latest rates.'),
     }),
     handler: async (params: Record<string, unknown>): Promise<string> => {
       const config = getConfig();

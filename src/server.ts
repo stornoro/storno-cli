@@ -150,7 +150,7 @@ export const allTools: ToolDef[] = [
 export function createMcpServer(): McpServer {
   const server = new McpServer({
     name: 'storno',
-    version: '1.0.68',
+    version: '1.0.69',
   });
 
   for (const tool of allTools) {

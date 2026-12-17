@@ -329,7 +329,7 @@ Create a new draft invoice. Requires a clientId and at least one line item. The 
 | `dueDate` | string | No | Payment due date in ISO 8601 format (YYYY-MM-DD) |
 | `seriesId` | string | No | Invoice series UUID (from document_series_list). Uses default if not provided. |
 | `currency` | string | No | ISO 4217 currency code (default: RON) |
-| `exchangeRate` | number | No | Exchange rate relative to RON (default: 1.0) |
+| `exchangeRate` | number | No | RON per unit of the invoice currency. Omit it: the BNR rate for the tax date is stored when the invoice is issued. Send it only to force another rate. |
 | `invoiceTypeCode` | string | No | UBL invoice type code: 380=commercial (default), 381=credit note, 384=corrected, 389=self-billed |
 | `notes` | string | No | Public notes visible to the client |
 | `paymentTerms` | string | No | Payment terms description (e.g., "Net 30") |
@@ -393,7 +393,7 @@ Update an existing draft invoice. Only invoices with status "draft" can be updat
 | `issueDate` | string | No | Invoice issue date (YYYY-MM-DD) |
 | `dueDate` | string | No | Payment due date (YYYY-MM-DD) |
 | `currency` | string | No | ISO 4217 currency code |
-| `exchangeRate` | number | No | Exchange rate relative to RON |
+| `exchangeRate` | number | No | RON per unit of the invoice currency. Omit it to keep the automatic BNR rate; a change of currency or tax date drops the stored rate. |
 | `invoiceTypeCode` | string | No | UBL invoice type code |
 | `notes` | string | No | Public notes visible to the client |
 | `paymentTerms` | string | No | Payment terms description |
@@ -2589,7 +2589,7 @@ Get current BNR (Banca Nationala a Romaniei) exchange rates. Rates are updated d
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `date` | string | No | Specific date for rates (YYYY-MM-DD, defaults to latest available rates) |
+| `date` | string | No | Tax date of an invoice (YYYY-MM-DD). Returns the rates that invoice uses: the last ones BNR published before that day. Without it, the latest rates. |
 
 ### `exchange_rates_convert`
 

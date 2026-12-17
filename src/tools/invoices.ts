@@ -310,7 +310,7 @@ export const tools = [
       exchangeRate: z
         .number()
         .optional()
-        .describe('Exchange rate relative to RON (default: 1.0)'),
+        .describe('RON per unit of the invoice currency. Omit it: the BNR rate for the tax date is stored when the invoice is issued. Send it only to force another rate.'),
       invoiceTypeCode: z
         .enum(INVOICE_TYPE_CODES)
         .optional()
@@ -520,7 +520,7 @@ export const tools = [
         .optional()
         .describe('Payment due date (YYYY-MM-DD)'),
       currency: z.string().optional().describe('ISO 4217 currency code'),
-      exchangeRate: z.number().optional().describe('Exchange rate relative to RON'),
+      exchangeRate: z.number().optional().describe('RON per unit of the invoice currency. Omit it to keep the automatic BNR rate; a change of currency or tax date drops the stored rate.'),
       invoiceTypeCode: z.enum(INVOICE_TYPE_CODES).optional().describe('Tax regime / invoice type code'),
       notes: z.string().optional().describe('Public notes visible to the client'),
       paymentTerms: z.string().optional().describe('Payment terms description'),
