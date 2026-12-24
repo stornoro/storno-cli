@@ -8,12 +8,12 @@
     "url": "https://github.com/stornoro/storno-cli",
     "source": "github"
   },
-  "version": "1.0.70",
+  "version": "1.0.71",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "storno-cli",
-      "version": "1.0.70",
+      "version": "1.0.71",
       "transport": {
         "type": "stdio"
       },
