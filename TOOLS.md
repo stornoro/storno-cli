@@ -3020,7 +3020,7 @@ Get the authenticated user's notification preferences for all event types. Retur
 
 ### `notification_preferences_update`
 
-Update notification preferences for specific event types. Event types include: invoice.validated, invoice.rejected, invoice.due_soon, invoice.due_today, invoice.overdue, sync.completed, sync.error, efactura.new_documents, token.expiring_soon, token.refresh_failed, export_ready.
+Update notification preferences for specific event types. Event types include: invoice.validated, invoice.rejected, invoice.due_soon, invoice.due_today, invoice.overdue, sync.completed, sync.error, efactura.new_documents, token.expiring_soon, token.refresh_failed, token.missing, export_ready.
 
 **Parameters:**
 
