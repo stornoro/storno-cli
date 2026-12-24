@@ -668,4 +668,109 @@ export const tools = [
       return formatResponse(res);
     },
   },
+
+  {
+    name: 'admin_api_usage',
+    description:
+      'See which API routes are used and how the traffic splits. Needs a super admin account. Returns totals (hits, 4xx and 5xx answers, denied 401 and 403, throttled 429, average milliseconds, distinct API keys, OAuth clients, users and anonymous IPs), a split per channel (web, mobile, api_key, oauth, anonymous), the status code counts, a zero-filled series (hourly up to 72 hours, daily above) and the busiest routes with share, errors, throttled count and average time. The route _unmatched groups requests that matched no route. Counters are kept per UTC hour for 90 days. Use admin_api_usage_actors to see who is calling.',
+    inputSchema: z.object({
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .optional()
+        .describe('Window in hours (default: 24, max: 2160 which is 90 days)'),
+      channel: z
+        .enum(['web', 'mobile', 'api_key', 'oauth', 'anonymous'])
+        .optional()
+        .describe('Only count traffic of this channel'),
+      routes: z
+        .number()
+        .int()
+        .min(1)
+        .max(500)
+        .optional()
+        .describe('How many routes to return (default: 50, max: 500)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const { hours, channel, routes } = params as {
+        hours?: number;
+        channel?: string;
+        routes?: number;
+      };
+      const res = await apiRequest('/api/v1/admin/api-usage', {
+        query: { hours, channel, routes },
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_api_usage_actors',
+    description:
+      'See who calls the API and who looks abusive. Needs a super admin account. A caller is an API key, an OAuth client, a signed-in user or the IP address of an unauthenticated request. Each row has request count, 4xx and 5xx counts, denied (401 and 403), throttled (429), average milliseconds, peak requests in one hour, last seen time and IP, label, owner user and organization, and whether the credential is revoked. The flags are rate_limited (at least one 429), auth_failures (20 or more 401 or 403 answers in the window), error_rate (at least 50 requests and half or more answered 4xx or 5xx) and high_volume (3000 or more requests in one hour). Flagged callers come first, then by request count. The label is null when the key, client or account was deleted since. The answer also returns the thresholds. Use the id of an api_key or oauth row with admin_api_usage_credential.',
+    inputSchema: z.object({
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .optional()
+        .describe('Window in hours (default: 24, max: 2160 which is 90 days)'),
+      type: z
+        .enum(['api_key', 'oauth', 'user', 'ip'])
+        .optional()
+        .describe('Only list callers of this type'),
+      flagged: z
+        .boolean()
+        .optional()
+        .describe('true returns only callers with at least one flag'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe('Callers to return (default: 50, max: 200)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const { hours, type, flagged, limit } = params as {
+        hours?: number;
+        type?: string;
+        flagged?: boolean;
+        limit?: number;
+      };
+      const res = await apiRequest('/api/v1/admin/api-usage/actors', {
+        query: { hours, type, flagged: flag(flagged), limit },
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_api_usage_credential',
+    description:
+      'See what one API key or OAuth client calls. Needs a super admin account. Use it after admin_api_usage_actors flags a credential. Returns the actor row (counts, flags, label, owner, revoked state), the request series for the window and the routes that credential called with hits, errors, throttled count and average time.',
+    inputSchema: z.object({
+      id: z.string().describe('UUID of the API key or OAuth client, the id of an api_key or oauth row from admin_api_usage_actors'),
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .optional()
+        .describe('Window in hours (default: 24, max: 2160 which is 90 days)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const { id, hours } = params as { id: string; hours?: number };
+      const res = await apiRequest(`/api/v1/admin/api-usage/credentials/${encodeURIComponent(id)}`, {
+        query: { hours },
+      });
+      return formatResponse(res);
+    },
+  },
 ];

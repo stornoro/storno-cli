@@ -131,6 +131,9 @@ const EXPLICIT: Record<string, Hints> = {
   admin_revenue: READ,
   admin_metrics: READ,
   admin_telemetry_instances: READ,
+  admin_api_usage: READ,
+  admin_api_usage_actors: READ,
+  admin_api_usage_credential: READ,
   admin_user_reset_2fa: DESTRUCTIVE,      // removes the authenticator and backup codes
   admin_user_revoke_sessions: DESTRUCTIVE, // deletes every refresh token of the user
   admin_user_revoke_api_token: DESTRUCTIVE,
