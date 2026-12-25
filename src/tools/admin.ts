@@ -710,7 +710,7 @@ export const tools = [
   {
     name: 'admin_api_usage_actors',
     description:
-      'See who calls the API and who looks abusive. Needs a super admin account. A caller is an API key, an OAuth client, a signed-in user or the IP address of an unauthenticated request. Each row has request count, 4xx and 5xx counts, denied (401 and 403), throttled (429), average milliseconds, peak requests in one hour, last seen time and IP, label, owner user and organization, and whether the credential is revoked. The flags are rate_limited (at least one 429), auth_failures (20 or more 401 or 403 answers in the window), error_rate (at least 50 requests and half or more answered 4xx or 5xx) and high_volume (3000 or more requests in one hour). Flagged callers come first, then by request count. The label is null when the key, client or account was deleted since. The answer also returns the thresholds. Use the id of an api_key or oauth row with admin_api_usage_credential.',
+      'See who calls the API and who looks abusive. Needs a super admin account. A caller is an API key, an OAuth client, a signed-in user or the IP address of an unauthenticated request. Each row has request count, 4xx and 5xx counts, denied (401 and 403), throttled (429), average milliseconds, peak requests in one hour, last seen time and IP, label, owner user and organization, and whether the credential is revoked. The flags are rate_limited (at least one 429), auth_failures (20 or more 401 or 403 answers in the window), error_rate (at least 50 requests and half or more answered 4xx or 5xx) and high_volume (3000 or more requests in one hour). Flagged callers come first, then by request count. The label is null when the key, client or account was deleted since. The answer also returns the thresholds. Use the type and id of any row with admin_api_usage_actor to see its routes.',
     inputSchema: z.object({
       hours: z
         .number()
@@ -770,6 +770,34 @@ export const tools = [
       const res = await apiRequest(`/api/v1/admin/api-usage/credentials/${encodeURIComponent(id)}`, {
         query: { hours },
       });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_api_usage_actor',
+    description:
+      'See which routes one caller used. Needs a super admin account. The caller is any row from admin_api_usage_actors: an API key, an OAuth client, a signed-in user or the IP address of an unauthenticated request. Returns the actor row (counts, flags, label, owner, revoked state), the request series for the window and the routes that caller used with hits, errors, throttled count and average time. Routes of users and IP addresses are counted from version 2.7.99 on, so for older hours their route list is shorter than their request count.',
+    inputSchema: z.object({
+      type: z.enum(['api_key', 'oauth', 'user', 'ip']).describe('Caller type, the type of the row from admin_api_usage_actors'),
+      id: z
+        .string()
+        .describe('The id of the row from admin_api_usage_actors: a UUID for api_key, oauth and user, the IP address for ip'),
+      hours: z
+        .number()
+        .int()
+        .min(1)
+        .max(2160)
+        .optional()
+        .describe('Window in hours (default: 24, max: 2160 which is 90 days)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const { type, id, hours } = params as { type: string; id: string; hours?: number };
+      const res = await apiRequest(
+        `/api/v1/admin/api-usage/actors/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
+        { query: { hours } },
+      );
       return formatResponse(res);
     },
   },
