@@ -11,7 +11,7 @@ export const tools = [
   {
     name: 'backup_create',
     description:
-      'Create a new backup job for the active company. The backup is processed asynchronously and includes all company data (invoices, clients, products, settings). Optionally include uploaded files (PDFs, XMLs). Returns a job ID to check status.',
+      'Create a new backup job for the active company. The backup is processed asynchronously. It holds issued and received invoices (with lines, payments, attachments, share links and events), proformas, recurring invoices, delivery notes, clients, suppliers, products, document series, VAT rates, bank accounts, email templates and email history, e-Factura messages, borderou transactions and import jobs. It does not hold receipts, SPV documents, declarations, case files (dosare), the cash register, trial balances, company settings or members. Optionally include uploaded files (PDFs, XMLs). Returns a job ID to check status.',
     inputSchema: z.object({
       includeFiles: z
         .boolean()
@@ -89,13 +89,13 @@ export const tools = [
   {
     name: 'backup_restore',
     description:
-      'Upload a backup ZIP file to restore company data. The restore runs asynchronously. Use backup_restore_status to check progress. WARNING: if purgeExisting is true, all current company data will be deleted before restoring.',
+      'Upload a backup ZIP file to restore company data. The restore usually finishes within the upload request; use backup_restore_status to check its state. Without purgeExisting, the restore only adds records the company is missing and leaves existing ones as they are; records deleted in the company stay deleted. WARNING: with purgeExisting true, the data types the backup holds (invoices, proformas, recurring invoices, delivery notes, payments, clients, suppliers, products, series, VAT rates, bank accounts, email templates and history, e-Factura messages, borderou transactions, import jobs) are deleted before restoring. Receipts, SPV documents, declarations, case files, the cash register, trial balances, settings and members are kept, but their links to records missing from the backup are cleared, and e-Factura submissions, product aliases and supplier mappings that point at such records are deleted. If the restore fails, nothing is deleted.',
     inputSchema: z.object({
       filePath: z.string().describe('Absolute path to the backup ZIP file to restore'),
       purgeExisting: z
         .boolean()
         .optional()
-        .describe('Delete all existing company data before restoring (default: false)'),
+        .describe('Delete the company data of the types the backup holds before restoring; everything outside the backup stays (default: false)'),
       companyId: z
         .string()
         .optional()

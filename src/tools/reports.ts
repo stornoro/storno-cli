@@ -101,7 +101,7 @@ export const tools = [
   {
     name: 'reports_vat',
     description:
-      'VAT (TVA) summary of a period: issued (collected) and received (deductible) invoices totalled and broken down by VAT rate, net VAT and invoice counts, in the invoice currencies. Period: year+month (default: current month), year+quarter, year+period=year (whole year) or from+to (YYYY-MM-DD). Filters: direction (outgoing|incoming), clientId, supplierId, currency (ISO code), vatRate (only the lines at that rate count), documentType (invoice|credit_note), finalOnly (leave drafts, rejected and converted documents out). Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).',
+      'VAT (TVA) summary of a period: issued (collected) and received (deductible) invoices totalled and broken down by VAT rate, net VAT and invoice counts, in the invoice currencies. Period: year+month (default: current month), year+quarter, year+period=year (whole year) or from+to (YYYY-MM-DD). Filters: direction (outgoing|incoming), clientId, supplierId, currency (ISO code), vatRate (only the lines at that rate count), documentType (invoice|credit_note), finalOnly (default true: drafts, rejected and converted documents stay out; false includes them). The rate rows are the configured rates of the company legal in the period plus every rate the documents use, so a rate with no documents shows as zero; availableVatRates lists those rates (unaffected by the vatRate filter) for picking a vatRate. Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).',
     inputSchema: z.object({
       year: z.number().int().min(2000).max(2100).optional().describe('Report year (default: current year)'),
       month: z.number().int().min(1).max(12).optional().describe('Report month (1–12); the default period when no quarter / period / range is given'),
@@ -115,7 +115,7 @@ export const tools = [
       currency: z.string().optional().describe('Only invoices in this currency (ISO code, e.g. RON)'),
       vatRate: z.number().optional().describe('Only the lines at this VAT rate (e.g. 21); totals are then summed from those lines'),
       documentType: z.enum(['invoice', 'credit_note']).optional().describe('Only invoices or only credit notes'),
-      finalOnly: z.boolean().optional().describe('Leave drafts, rejected and converted documents out (cancelled ones never count)'),
+      finalOnly: z.boolean().optional().describe('Default true: leave drafts, rejected and converted documents out. false includes them. Cancelled ones never count'),
       companyId: z.string().optional().describe('Company UUID (overrides STORNO_COMPANY_ID env var)'),
     }),
     handler: async (params: Record<string, unknown>): Promise<string> => {
@@ -129,8 +129,8 @@ export const tools = [
       for (const [k, v] of Object.entries(rest)) {
         if (v !== undefined && v !== null && v !== '') query[k] = v as string | number | boolean;
       }
-      if (query.finalOnly === true) query.finalOnly = 1;
-      if (query.finalOnly === false) delete query.finalOnly;
+      // Sent both ways so the result does not depend on the server default.
+      query.finalOnly = query.finalOnly === false ? 0 : 1;
 
       const res = await apiRequest('/api/v1/reports/vat', {
         companyId: effectiveCompanyId,
@@ -165,7 +165,7 @@ export const tools = [
   {
     name: 'reports_sales_analysis',
     description:
-      'Generate a sales analysis report for a date range. Returns KPI summary (annual total, invoiced, collected, outstanding), monthly revenue trends, recent invoices, top clients, and top products. Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).',
+      'Generate a sales analysis report for a date range. Returns KPI summary (annual total, invoiced, collected, outstanding), monthly revenue trends, recent invoices, top clients, and top products. kpiSummary.periodCollected is the money received in the range: every payment dated in the range on an issued invoice, partial ones included, whatever the invoice issue date; its count is the invoices paid and paymentCount the payments. Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).',
     inputSchema: z.object({
       dateFrom: z
         .string()

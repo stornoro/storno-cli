@@ -58,7 +58,7 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 - [Calendar subscription](#calendar-subscription)
 - [Integrations (partner platforms)](#integrations-partner-platforms)
 
-**Total tools: 417**
+**Total tools: 418**
 
 ### Tool annotations
 
@@ -3277,7 +3277,7 @@ List all available permission scopes that can be granted to OAuth2 applications,
 
 ### `reports_vat`
 
-VAT (TVA) summary of a period: issued (collected) and received (deductible) invoices totalled and broken down by VAT rate, net VAT and invoice counts, in the invoice currencies (`currencies` lists them). Period: `year`+`month` (default: current month), `year`+`quarter`, `year`+`period=year` (whole year) or `from`+`to`. The response carries `period`, `from`, `to` and the `filters` applied.
+VAT (TVA) summary of a period: issued (collected) and received (deductible) invoices totalled and broken down by VAT rate, net VAT and invoice counts, in the invoice currencies (`currencies` lists them). Period: `year`+`month` (default: current month), `year`+`quarter`, `year`+`period=year` (whole year) or `from`+`to`. The response carries `period`, `from`, `to` and the `filters` applied. The rate rows are the company's configured rates legal in the period plus every rate the documents use, so a rate with no documents shows as zero. `availableVatRates` lists those rates, highest first and unaffected by the `vatRate` filter, for picking a `vatRate`.
 
 **Parameters:**
 
@@ -3295,7 +3295,7 @@ VAT (TVA) summary of a period: issued (collected) and received (deductible) invo
 | `currency` | string | No | Only invoices in this currency (ISO code) |
 | `vatRate` | number | No | Only the lines at this VAT rate; totals are then summed from those lines |
 | `documentType` | string | No | `invoice` or `credit_note` only |
-| `finalOnly` | boolean | No | Leave drafts, rejected and converted documents out (cancelled ones never count) |
+| `finalOnly` | boolean | No | Default `true`: drafts, rejected and converted documents stay out. `false` includes them. Cancelled ones never count |
 | `companyId` | string | No | Company UUID (overrides STORNO_COMPANY_ID env var) |
 
 ### `reports_vat_oss`
@@ -3312,7 +3312,7 @@ Quarterly OSS (One Stop Shop, EU special scheme) view of the VAT: VAT charged to
 
 ### `reports_sales_analysis`
 
-Generate a sales analysis report for a date range. Returns KPI summary (annual total, invoiced, collected, outstanding), monthly revenue trends, recent invoices, top clients, and top products. Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).
+Generate a sales analysis report for a date range. Returns KPI summary (annual total, invoiced, collected, outstanding), monthly revenue trends, recent invoices, top clients, and top products. `kpiSummary.periodCollected` is the money received in the range: every payment dated in the range on an issued invoice, partial ones included, whatever the invoice issue date. Its `count` is the invoices paid and `paymentCount` the payments. Requires X-Company header (companyId param or STORNO_COMPANY_ID env var).
 
 **Parameters:**
 
@@ -3821,6 +3821,16 @@ Revoke (deactivate) a license key. The associated self-hosted instance will fall
 |------|------|----------|-------------|
 | `id` | string | Yes | UUID of the license key to revoke |
 
+### `licensing_key_jwt`
+
+Sign a JWT for an active license key, for a self-hosted instance that checks its license offline. The JWT carries the organization plan and features at signing time and expires one year later. Each call signs a new one; sign again after a plan change or before `expiresAt`. Returns `jwt`, `expiresAt` and `plan`. Fails for a revoked key or when the server has no signing key configured. Only the organization owner can call it.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `id` | string | Yes | UUID of the license key |
+
 ### `licensing_validate`
 
 Validate a self-hosted license key and retrieve the current plan, features, and subscription details. This endpoint does NOT require authentication — the license key itself is the credential. Returns plan features, organization name, billing period end, and trial info if applicable. Used by self-hosted instances every 24 hours.
@@ -4118,6 +4128,8 @@ Export accounting data as a ZIP archive for import into accounting software (Sag
 
 Create a new backup job for the active company. Processed asynchronously. Returns a job ID to check status.
 
+The backup holds issued and received invoices (with lines, payments, attachments, share links and events), proformas, recurring invoices, delivery notes, clients, suppliers, products, document series, VAT rates, bank accounts, email templates and email history, e-Factura messages, borderou transactions and import jobs. It does not hold receipts, SPV documents, declarations, case files (dosare), the cash register, trial balances, company settings or members.
+
 **Parameters:**
 
 | Name | Type | Required | Description |
@@ -4151,12 +4163,14 @@ Download a completed backup as a ZIP file. Returns base64-encoded binary data.
 
 Upload a backup ZIP file to restore company data. Runs asynchronously.
 
+Without `purgeExisting`, the restore only adds records the company is missing and leaves existing ones as they are. With `purgeExisting: true`, it first deletes the company data of the types the backup holds (see `backup_create`) and writes the file's data in their place. Receipts, SPV documents, declarations, case files, the cash register, trial balances, settings and members are kept, but their links to records missing from the backup are cleared, and e-Factura submissions, product aliases and supplier mappings that point at such records are deleted. If the restore fails, nothing is deleted.
+
 **Parameters:**
 
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `filePath` | string | Yes | Absolute path to the backup ZIP file |
-| `purgeExisting` | boolean | No | Delete all existing company data before restoring (default: false) |
+| `purgeExisting` | boolean | No | Delete the company data of the types the backup holds before restoring; everything outside the backup stays (default: false) |
 | `companyId` | string | No | Company UUID override (uses active company if not set) |
 
 ### `backup_restore_status`

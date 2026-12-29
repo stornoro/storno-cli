@@ -63,6 +63,26 @@ export const tools = [
   },
 
   {
+    name: 'licensing_key_jwt',
+    description:
+      'Sign a JWT for an active license key, for a self-hosted instance that checks its license offline. The JWT carries the organization plan and features at signing time and expires one year later. Each call signs a new one; sign again after a plan change or before `expiresAt`. Returns `jwt`, `expiresAt` and `plan`. Fails for a revoked key or when the server has no signing key configured. Only the organization owner can call it.',
+    inputSchema: z.object({
+      id: z.string().describe('UUID of the license key'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+
+      const { id } = params as { id: string };
+
+      const res = await apiRequest(`/api/v1/licensing/keys/${id}/jwt`, {
+        method: 'POST',
+        body: {},
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
     name: 'licensing_validate',
     description:
       'Validate a self-hosted license key and retrieve the current plan, features, and subscription details. This endpoint does NOT require authentication — the license key itself is the credential. Returns plan features, organization name, billing period end, and trial info if applicable. Used by self-hosted instances every 24 hours.',

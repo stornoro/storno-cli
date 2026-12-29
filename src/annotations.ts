@@ -120,6 +120,7 @@ const EXPLICIT: Record<string, Hints> = {
   invoices_set_paid: WRITE_IDEMPOTENT,
   invoices_share_links_create: WRITE,
   licensing_create_key: WRITE,
+  licensing_key_jwt: WRITE,               // signs a new token on every call
   oauth2_clients_rotate_secret: WRITE,
   webhooks_regenerate_secret: WRITE,
   admin_version_override_update: WRITE_IDEMPOTENT,
