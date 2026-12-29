@@ -962,6 +962,74 @@ export const tools = [
   },
 
   {
+    name: 'invoices_bulk_email',
+    description:
+      'Email several invoices at once, each to the email address of its client. The emails are queued and sent in the background, so the answer does not mean they were delivered: follow the batch with invoices_bulk_email_status. At most 500 ids per call. Without templateId, subject or body the default text is used. The answer has batchId (null when nothing was queued), queued and errors, one per invoice that was not queued, with a code such as EMAIL_NO_RECIPIENT, EMAIL_RECIPIENT_SUPPRESSED, EMAIL_RECIPIENT_UNSUBSCRIBED, EMAIL_RECIPIENT_NOT_CLIENT, EMAIL_CONTENT_BLOCKED, EMAIL_DAILY_LIMIT, EMAIL_SENDING_PAUSED or PLAN_LIMIT. The last three apply to the whole organization, so every later invoice in the list gets the same error.',
+    inputSchema: z.object({
+      ids: z
+        .array(z.string())
+        .min(1)
+        .max(500)
+        .describe('Array of invoice UUIDs to email (1–500)'),
+      templateId: z.string().optional().describe('Email template UUID'),
+      subject: z.string().optional().describe('Email subject'),
+      body: z.string().optional().describe('Email body text'),
+      companyId: z
+        .string()
+        .optional()
+        .describe('Company UUID override (uses active company if not set)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const companyId = getCompanyId(params);
+      if (!companyId) return noCompanySelected();
+
+      const { ids, templateId, subject, body: text } = params as {
+        ids: string[];
+        templateId?: string;
+        subject?: string;
+        body?: string;
+      };
+
+      const body: Record<string, unknown> = { ids };
+      if (templateId !== undefined) body.templateId = templateId;
+      if (subject !== undefined) body.subject = subject;
+      if (text !== undefined) body.body = text;
+
+      const result = await apiRequest('/api/v1/invoices/bulk-email', {
+        method: 'POST',
+        companyId,
+        body,
+      });
+      return formatResponse(result);
+    },
+  },
+
+  {
+    name: 'invoices_bulk_email_status',
+    description:
+      'Follow a batch started by invoices_bulk_email. Returns total, queued, sent (includes delivered), delivered, bounced, failed, done (true when nothing is left in the queue) and the first 100 failures with invoice id, invoice number, recipient, status and error.',
+    inputSchema: z.object({
+      batchId: z.string().describe('Batch UUID returned by invoices_bulk_email'),
+      companyId: z
+        .string()
+        .optional()
+        .describe('Company UUID override (uses active company if not set)'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+      const companyId = getCompanyId(params);
+      if (!companyId) return noCompanySelected();
+
+      const { batchId } = params as { batchId: string };
+      const result = await apiRequest(`/api/v1/invoices/bulk-email/${encodeURIComponent(batchId)}`, {
+        companyId,
+      });
+      return formatResponse(result);
+    },
+  },
+
+  {
     name: 'invoices_email_defaults',
     description:
       'Get pre-filled email content for an invoice based on the company email template. Returns suggested "to", "cc", "subject", and "body" with template variables already substituted. Use this to populate the email form before calling invoices_email.',

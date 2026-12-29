@@ -79,7 +79,7 @@ export const tools = [
   {
     name: 'admin_organization_get',
     description:
-      'Get the full support file of one organization. Needs a super admin account. Use it before changing a plan or answering a billing question. Returns plan and effective plan, limits, usage percentages, Stripe ids, subscription status and billing interval, dunning state, licence keys without the key itself, members and companies.',
+      'Get the full support file of one organization. Needs a super admin account. Use it before changing a plan or answering a billing question. Returns plan and effective plan, limits, usage percentages, Stripe ids, subscription status and billing interval, dunning state, licence keys without the key itself, members and companies. The email object has the daily limit, its override and ceiling, emails sent in the last 24 hours, the paused state and the bounce and complaint counts.',
     inputSchema: z.object({
       organizationId: z.string().describe('Organization UUID'),
     }),
@@ -95,7 +95,7 @@ export const tools = [
   {
     name: 'admin_organization_update',
     description:
-      'Change the stored plan, the suspended state or the trial end of one organization. Needs a super admin account. The change is local to Storno: it does not call Stripe, and a later Stripe sync can overwrite the plan of an organization that has a subscription. Check the warnings in the answer: stripe_managed means Stripe owns the plan, plan_not_effective means the stored plan is not granted by the subscription state so it has no effect. The change is audit-logged. Fields you leave out are not changed.',
+      'Change the stored plan, the suspended state, the trial end, the daily email limit or the email pause of one organization. Needs a super admin account. The change is local to Storno: it does not call Stripe, and a later Stripe sync can overwrite the plan of an organization that has a subscription. Check the warnings in the answer: stripe_managed means Stripe owns the plan, plan_not_effective means the stored plan is not granted by the subscription state so it has no effect. The change is audit-logged. Fields you leave out are not changed.',
     inputSchema: z.object({
       organizationId: z.string().describe('Organization UUID'),
       plan: z
@@ -113,6 +113,18 @@ export const tools = [
         .describe(
           'Trial end as YYYY-MM-DD (runs to the end of that day) or an ISO 8601 date-time with offset, at most one year ahead. null clears the trial'
         ),
+      emailDailyLimit: z
+        .number()
+        .int()
+        .nullable()
+        .optional()
+        .describe(
+          'Document emails the organization may send per rolling 24 hours. null returns to the plan default. Through the platform sender the cap never exceeds 5000; with its own SMTP server it can be up to 500000. A value above the ceiling is refused with code EMAIL_OWN_SENDER_REQUIRED and the ceiling'
+        ),
+      emailSendingPaused: z
+        .boolean()
+        .optional()
+        .describe('true pauses the document emails of the organization. false resumes them and restarts the bounce count'),
     }),
     handler: async (params: Record<string, unknown>): Promise<string> => {
       if (!getConfig().token) return notAuthenticated();
@@ -122,11 +134,15 @@ export const tools = [
         plan?: string;
         isActive?: boolean;
         trialEndsAt?: string | null;
+        emailDailyLimit?: number | null;
+        emailSendingPaused?: boolean;
       };
       const body: Record<string, unknown> = {};
       if (fields.plan !== undefined) body.plan = fields.plan;
       if (fields.isActive !== undefined) body.isActive = fields.isActive;
       if (fields.trialEndsAt !== undefined) body.trialEndsAt = fields.trialEndsAt;
+      if (fields.emailDailyLimit !== undefined) body.emailDailyLimit = fields.emailDailyLimit;
+      if (fields.emailSendingPaused !== undefined) body.emailSendingPaused = fields.emailSendingPaused;
 
       const res = await apiRequest(`/api/v1/admin/organizations/${encodeURIComponent(organizationId)}`, {
         method: 'PATCH',
@@ -469,7 +485,7 @@ export const tools = [
           'Filter by organization UUID. Matches document emails of its companies and lifecycle emails sent to its members'
         ),
       status: z
-        .enum(['sent', 'failed', 'delivered', 'bounced'])
+        .enum(['queued', 'sent', 'failed', 'delivered', 'bounced'])
         .optional()
         .describe('Filter by delivery status'),
       dateFrom: z
@@ -498,6 +514,64 @@ export const tools = [
 
       const res = await apiRequest('/api/v1/admin/email-log', {
         query: { page, limit, category, recipientEmail, userId, organizationId, status, dateFrom, dateTo },
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_email_suppressions',
+    description:
+      'List the email addresses the platform no longer sends document emails to, because an earlier email bounced for good or an administrator added them. Needs a super admin account. Each row has id, email, reason (hard_bounce or manual), detail, emailLogId and createdAt, plus total, page and limit.',
+    inputSchema: z.object({
+      page: z.number().int().positive().optional().describe('Page number (default: 1)'),
+      limit: z.number().int().positive().max(100).optional().describe('Items per page (max: 100)'),
+      search: z.string().optional().describe('Search by email address'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+
+      const { page, limit, search } = params as { page?: number; limit?: number; search?: string };
+      const res = await apiRequest('/api/v1/admin/email-suppressions', {
+        query: { page, limit, search },
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_email_suppression_add',
+    description:
+      'Stop sending document emails to one address. Needs a super admin account. Returns the new row with reason manual, or the existing row when the address is already listed.',
+    inputSchema: z.object({
+      email: z.string().email().describe('Email address to suppress'),
+      detail: z.string().optional().describe('Note on why the address is suppressed'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+
+      const { email, detail } = params as { email: string; detail?: string };
+      const res = await apiRequest('/api/v1/admin/email-suppressions', {
+        method: 'POST',
+        body: detail === undefined ? { email } : { email, detail },
+      });
+      return formatResponse(res);
+    },
+  },
+
+  {
+    name: 'admin_email_suppression_remove',
+    description:
+      'Remove one address from the suppression list so document emails can be sent to it again. Needs a super admin account. Take the id from admin_email_suppressions.',
+    inputSchema: z.object({
+      id: z.string().describe('Suppression row UUID'),
+    }),
+    handler: async (params: Record<string, unknown>): Promise<string> => {
+      if (!getConfig().token) return notAuthenticated();
+
+      const { id } = params as { id: string };
+      const res = await apiRequest(`/api/v1/admin/email-suppressions/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
       });
       return formatResponse(res);
     },

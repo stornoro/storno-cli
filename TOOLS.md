@@ -58,11 +58,11 @@ Each tool can be called by any MCP-compatible AI assistant (Claude Code, Cursor,
 - [Calendar subscription](#calendar-subscription)
 - [Integrations (partner platforms)](#integrations-partner-platforms)
 
-**Total tools: 412**
+**Total tools: 417**
 
 ### Tool annotations
 
-Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 204 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 48 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 45 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
+Every tool is registered with the MCP annotations clients and directory reviews rely on, each hint an explicit boolean: `title` (e.g. *Invoices: bulk delete*), `readOnlyHint` (reads, renders, validations — 207 tools), `destructiveHint` (deletes, cancellations, revocations, `import_revert`, `backup_restore` — 49 tools), `idempotentHint` (repeating the call with the same arguments has no further effect: reads, updates, deletes, state flags) and `openWorldHint` (the tool reaches outside Storno: ANAF, VIES, BNR, the mail server, the local Storno Agent, a webhook endpoint, a provider test — 46 tools). A *storno* (credit note) is a write, not a delete: the original document stays. The mapping lives in `src/annotations.ts`; `npm run check:annotations -- --table` prints the full table and fails if any hint is missing.
 
 ---
 
@@ -579,6 +579,31 @@ Get pre-filled email content for an invoice based on the company email template.
 | `uuid` | string | Yes | Invoice UUID |
 | `companyId` | string | No | Company UUID override (uses active company if not set) |
 | `language` | enum(ro, en) | No | Email language: ro (default) or en |
+
+### `invoices_bulk_email`
+
+Email several invoices at once, each to the email address of its client. The emails are queued and sent in the background, so the answer does not mean they were delivered: follow the batch with invoices_bulk_email_status. At most 500 ids per call. Without templateId, subject or body the default text is used. The answer has batchId (null when nothing was queued), queued and errors, one per invoice that was not queued, with a code such as EMAIL_NO_RECIPIENT, EMAIL_RECIPIENT_SUPPRESSED, EMAIL_RECIPIENT_UNSUBSCRIBED, EMAIL_RECIPIENT_NOT_CLIENT, EMAIL_CONTENT_BLOCKED, EMAIL_DAILY_LIMIT, EMAIL_SENDING_PAUSED or PLAN_LIMIT. The last three apply to the whole organization, so every later invoice in the list gets the same error.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `ids` | array | Yes | Array of invoice UUIDs to email (1-500) |
+| `templateId` | string | No | Email template UUID |
+| `subject` | string | No | Email subject |
+| `body` | string | No | Email body text |
+| `companyId` | string | No | Company UUID override (uses active company if not set) |
+
+### `invoices_bulk_email_status`
+
+Follow a batch started by invoices_bulk_email. Returns total, queued, sent (includes delivered), delivered, bounced, failed, done (true when nothing is left in the queue) and the first 100 failures with invoice id, invoice number, recipient, status and error.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `batchId` | string | Yes | Batch UUID returned by invoices_bulk_email |
+| `companyId` | string | No | Company UUID override (uses active company if not set) |
 
 ### `invoices_email_history`
 
@@ -3452,7 +3477,7 @@ List organizations across the platform with filters and sorting. Needs a super a
 
 ### `admin_organization_get`
 
-Get the full support file of one organization. Needs a super admin account. Use it before changing a plan or answering a billing question. Returns plan and effective plan, limits, usage percentages, Stripe ids, subscription status and billing interval, dunning state, licence keys without the key itself, members and companies.
+Get the full support file of one organization. Needs a super admin account. Use it before changing a plan or answering a billing question. Returns plan and effective plan, limits, usage percentages, Stripe ids, subscription status and billing interval, dunning state, licence keys without the key itself, members and companies. The email object has the daily limit, its override and ceiling, emails sent in the last 24 hours, the paused state and the bounce and complaint counts.
 
 **Parameters:**
 
@@ -3462,7 +3487,7 @@ Get the full support file of one organization. Needs a super admin account. Use 
 
 ### `admin_organization_update`
 
-Change the stored plan, the suspended state or the trial end of one organization. Needs a super admin account. The change is local to Storno: it does not call Stripe, and a later Stripe sync can overwrite the plan of an organization that has a subscription. Check the warnings in the answer: stripe_managed means Stripe owns the plan, plan_not_effective means the stored plan is not granted by the subscription state so it has no effect. The change is audit-logged. Fields you leave out are not changed.
+Change the stored plan, the suspended state, the trial end, the daily email limit or the email pause of one organization. Needs a super admin account. The change is local to Storno: it does not call Stripe, and a later Stripe sync can overwrite the plan of an organization that has a subscription. Check the warnings in the answer: stripe_managed means Stripe owns the plan, plan_not_effective means the stored plan is not granted by the subscription state so it has no effect. The change is audit-logged. Fields you leave out are not changed.
 
 **Parameters:**
 
@@ -3472,6 +3497,8 @@ Change the stored plan, the suspended state or the trial end of one organization
 | `plan` | enum(freemium, starter, professional, business) | No | New stored plan. freemium is the no-paid-plan value |
 | `isActive` | boolean | No | false suspends the organization, true reactivates it |
 | `trialEndsAt` | string \| null | No | Trial end as YYYY-MM-DD (runs to the end of that day) or an ISO 8601 date-time with offset, at most one year ahead. null clears the trial |
+| `emailDailyLimit` | number \| null | No | Document emails the organization may send per rolling 24 hours. null returns to the plan default. Through the platform sender the cap never exceeds 5000; with its own SMTP server it can be up to 500000. A value above the ceiling is refused with code EMAIL_OWN_SENDER_REQUIRED and the ceiling |
+| `emailSendingPaused` | boolean | No | true pauses the document emails of the organization. false resumes them and restarts the bounce count |
 
 ### `admin_stats`
 
@@ -3611,9 +3638,42 @@ List lifecycle email log entries with filtering and pagination. Needs a super ad
 | `recipientEmail` | string | No | Filter by recipient email (partial match) |
 | `userId` | string | No | Filter by sender/associated user UUID |
 | `organizationId` | string | No | Filter by organization UUID. Matches document emails of its companies and lifecycle emails sent to its members |
-| `status` | enum(sent, failed, delivered, bounced) | No | Filter by delivery status |
+| `status` | enum(queued, sent, failed, delivered, bounced) | No | Filter by delivery status |
 | `dateFrom` | string | No | Filter entries sent on or after this ISO 8601 date, e.g. 2026-05-01 |
 | `dateTo` | string | No | Filter entries sent on or before this ISO 8601 date, e.g. 2026-05-31 |
+
+### `admin_email_suppressions`
+
+List the email addresses the platform no longer sends document emails to, because an earlier email bounced for good or an administrator added them. Needs a super admin account. Each row has id, email, reason (hard_bounce or manual), detail, emailLogId and createdAt, plus total, page and limit.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `page` | number | No | Page number (default: 1) |
+| `limit` | number | No | Items per page (max: 100) |
+| `search` | string | No | Search by email address |
+
+### `admin_email_suppression_add`
+
+Stop sending document emails to one address. Needs a super admin account. Returns the new row with reason manual, or the existing row when the address is already listed.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `email` | string | Yes | Email address to suppress |
+| `detail` | string | No | Note on why the address is suppressed |
+
+### `admin_email_suppression_remove`
+
+Remove one address from the suppression list so document emails can be sent to it again. Needs a super admin account. Take the id from admin_email_suppressions.
+
+**Parameters:**
+
+| Name | Type | Required | Description |
+|------|------|----------|-------------|
+| `id` | string | Yes | Suppression row UUID |
 
 ### `admin_health_summary`
 

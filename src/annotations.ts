@@ -135,6 +135,9 @@ const EXPLICIT: Record<string, Hints> = {
   admin_api_usage_actor: READ,
   admin_api_usage_actors: READ,
   admin_api_usage_credential: READ,
+  admin_email_suppressions: READ,
+  admin_email_suppression_add: WRITE_IDEMPOTENT, // an address already listed keeps its row
+  admin_email_suppression_remove: DESTRUCTIVE,
   admin_user_reset_2fa: DESTRUCTIVE,      // removes the authenticator and backup codes
   admin_user_revoke_sessions: DESTRUCTIVE, // deletes every refresh token of the user
   admin_user_revoke_api_token: DESTRUCTIVE,
@@ -208,6 +211,7 @@ const EXPLICIT: Record<string, Hints> = {
   invitations_create: WRITE_EXTERNAL,     // sends an email
   invitations_resend: WRITE_EXTERNAL,
   invoices_email: WRITE_EXTERNAL,
+  invoices_bulk_email: WRITE_EXTERNAL,
   receipts_email: WRITE_EXTERNAL,
   delivery_notes_email: WRITE_EXTERNAL,
   proforma_invoices_send: WRITE_EXTERNAL,
@@ -264,7 +268,7 @@ export function titleFor(name: string): string {
     'client_statement', 'partner', 'partners', 'telemetry', 'integration', 'related', 'storno_xml', 'document', 'dashboard',
     'defaults', 'fiscal', 'spv_documents', 'spv_request', 'spv_requests', 'spv_sync', 'spv_document', 'efactura_messages',
     'einvoice_config', 'invoices_share_links', 'dosare_files', 'dosare_registry', 'declarations_agent', 'borderou_transaction',
-    'borderou_transactions', 'cash_register_movements', 'admin_version_override', 'admin_version', 'admin_health', 'admin_user', 'admin_organization', 'exchange_rates',
+    'borderou_transactions', 'cash_register_movements', 'admin_version_override', 'admin_version', 'admin_health', 'admin_user', 'admin_organization', 'admin_email_suppression', 'exchange_rates',
   ]);
   // longest matching resource prefix
   let resource = '';
