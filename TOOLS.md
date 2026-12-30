@@ -4835,7 +4835,7 @@ Delete a pending or failed request record.
 Returns the ANAF `listaMesaje` URL for the agent and pending downloads. With `includeRequests: true` it also returns `requests[]` — the periodic reports due now (the fișa rol once every 28 days), each with a `requestId` and an `anafUrl` to GET with the certificate and relay through `spv_request_agent_result`; when the answer is archived the balance is read and an unpaid amount notifies the users (`spv.unpaid_balance`). **Parameters:** `days` (1-60), `includeRequests`, `companyId`
 
 ### `spv_sync_agent_result`
-Relay ANAF's listing; archives, classifies, notifies; returns `documents[]` to fetch. **Parameters:** `statusCode`, `body`, `companyId`
+Relay ANAF's listing; archives, classifies, notifies, marks the declaration of each recipisa as filed (`stats.declarationsCreated` / `declarationsUpdated`); returns `documents[]` to fetch. **Parameters:** `statusCode`, `body`, `companyId`
 
 ### `spv_document_upload`
 Store a fetched PDF (base64). **Parameters:** `uuid`, `statusCode`, `bodyBase64`, `companyId`

@@ -117,7 +117,7 @@ export const tools = [
   {
     name: 'spv_sync_agent_result',
     description:
-      'Step 2 of an SPV inbox sync: relay the raw ANAF listaMesaje response fetched by the agent. Every message is archived and classified, users are notified (push/email) about critical and important documents, and the response lists the PDFs the agent should now fetch from descarcare and upload with spv_document_upload.',
+      'Step 2 of an SPV inbox sync: relay the raw ANAF listaMesaje response fetched by the agent. Every message is archived and classified, a recipisa marks the declaration of its type and period as filed (created as accepted when Storno has none, so the fiscal calendar stops listing it as due), users are notified (push/email) about critical and important documents, and the response lists the PDFs the agent should now fetch from descarcare and upload with spv_document_upload.',
     inputSchema: z.object({
       statusCode: z.number().int().describe('HTTP status ANAF returned'),
       body: z.string().describe('Raw response body from ANAF (JSON)'),
