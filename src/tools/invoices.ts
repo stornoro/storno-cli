@@ -1156,7 +1156,7 @@ export const tools = [
   {
     name: 'invoices_export_csv',
     description:
-      'Export a filtered list of invoices to CSV format. Accepts the same filters as invoices_list (status, direction, date range, client, etc.). Returns CSV text with UTF-8 BOM for Excel compatibility. Max 10,000 invoices; use invoices_export_zip for large exports with files.',
+      'Export a filtered list of invoices to CSV format. Accepts the same filters as invoices_list (status, direction, date range, client, etc.). Returns CSV text with UTF-8 BOM for Excel compatibility. Max 10,000 invoices; use invoices_export_zip for large exports with files. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z
         .string()
@@ -1208,7 +1208,7 @@ export const tools = [
   {
     name: 'invoices_export_zip',
     description:
-      'Export a set of invoices (by UUID list) to a ZIP archive containing PDFs, XMLs, and a CSV summary. Processed asynchronously — returns an exportId and statusUrl. Poll the statusUrl or wait for webhook. Requires Pro plan. Max 100 invoices per export.',
+      'Export a set of invoices (by UUID list) to a ZIP archive containing PDFs, XMLs, and a CSV summary. Processed asynchronously — returns an exportId and statusUrl. Poll the statusUrl or wait for webhook. Max 100 invoices per export. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       invoiceIds: z
         .array(z.string())
@@ -1460,7 +1460,7 @@ export const tools = [
   {
     name: 'invoices_export_saga_xml',
     description:
-      'Export invoices in Saga XML format for accounting software integration (e.g., Saga C). Accepts the same filters as invoices_export_csv. Returns XML text content.',
+      'Export invoices in Saga XML format for accounting software integration (e.g., Saga C). Accepts the same filters as invoices_export_csv. Returns XML text content. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z
         .string()
@@ -1512,7 +1512,7 @@ export const tools = [
   {
     name: 'invoices_export_receipts_saga_xml',
     description:
-      'Export payment receipts (incasari) in Saga XML format. Exports the outgoing invoice payments in the given period (all of them when no period is passed) for accounting software integration. Use accountCash/accountBank/accountCard to override the chart-of-accounts for this export (defaults come from the company’s stored SAGA settings; SAGA requires the leaf analytic for cards, e.g. 5125.2).',
+      'Export payment receipts (incasari) in Saga XML format. Exports the outgoing invoice payments in the given period (all of them when no period is passed) for accounting software integration. Use accountCash/accountBank/accountCard to override the chart-of-accounts for this export (defaults come from the company’s stored SAGA settings; SAGA requires the leaf analytic for cards, e.g. 5125.2). Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       dateFrom: z.string().optional().describe('Start date (YYYY-MM-DD, payment date). Pass a period: without one the whole history is exported.'),
       dateTo: z.string().optional().describe('End date (YYYY-MM-DD, payment date)'),
@@ -1555,7 +1555,7 @@ export const tools = [
   {
     name: 'invoices_export_payments_saga_xml',
     description:
-      'Export supplier payments (plati) in Saga XML format. Exports the incoming invoice payments in the given period (all of them when no period is passed) for accounting software integration. Use accountCash/accountBank/accountCard to override the chart-of-accounts for this export (defaults come from the company’s stored SAGA settings).',
+      'Export supplier payments (plati) in Saga XML format. Exports the incoming invoice payments in the given period (all of them when no period is passed) for accounting software integration. Use accountCash/accountBank/accountCard to override the chart-of-accounts for this export (defaults come from the company’s stored SAGA settings). Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       dateFrom: z.string().optional().describe('Start date (YYYY-MM-DD, payment date). Pass a period: without one the whole history is exported.'),
       dateTo: z.string().optional().describe('End date (YYYY-MM-DD, payment date)'),
@@ -1598,7 +1598,7 @@ export const tools = [
   {
     name: 'invoices_export_efactura_zip',
     description:
-      'Export e-Factura XML files as a ZIP archive. For large batches (>100 invoices), the export is processed asynchronously and returns a job ID to poll for completion.',
+      'Export e-Factura XML files as a ZIP archive. For large batches (>100 invoices), the export is processed asynchronously and returns a job ID to poll for completion. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       direction: z
         .enum(['outgoing', 'incoming'])

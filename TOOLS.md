@@ -652,7 +652,7 @@ Verify the ANAF digital signature on a validated invoice. Checks certificate val
 
 ### `invoices_export_csv`
 
-Export a filtered list of invoices to CSV format. Accepts the same filters as invoices_list (status, direction, date range, client, etc.). Returns CSV text with UTF-8 BOM for Excel compatibility. Max 10,000 invoices; use invoices_export_zip for large exports with files.
+Export a filtered list of invoices to CSV format. Accepts the same filters as invoices_list (status, direction, date range, client, etc.). Returns CSV text with UTF-8 BOM for Excel compatibility. Max 10,000 invoices; use invoices_export_zip for large exports with files. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -670,7 +670,7 @@ Export a filtered list of invoices to CSV format. Accepts the same filters as in
 
 ### `invoices_export_zip`
 
-Export a set of invoices (by UUID list) to a ZIP archive containing PDFs, XMLs, and a CSV summary. Processed asynchronously — returns an exportId and statusUrl. Poll the statusUrl or wait for webhook. Requires Pro plan. Max 100 invoices per export.
+Export a set of invoices (by UUID list) to a ZIP archive containing PDFs, XMLs, and a CSV summary. Processed asynchronously — returns an exportId and statusUrl. Poll the statusUrl or wait for webhook. Max 100 invoices per export. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -746,7 +746,7 @@ Mark multiple invoices as fully paid. Creates payment records for the remaining 
 
 ### `invoices_export_saga_xml`
 
-Export invoices in Saga XML format for accounting software integration (e.g., Saga C). Accepts the same filters as invoices_list.
+Export invoices in Saga XML format for accounting software integration (e.g., Saga C). Accepts the same filters as invoices_list. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -764,7 +764,7 @@ Export invoices in Saga XML format for accounting software integration (e.g., Sa
 
 ### `invoices_export_receipts_saga_xml`
 
-Export payment receipts (incasari) in Saga XML format. Exports the outgoing invoice payments in the given period (all of them when no period is passed) for accounting integration.
+Export payment receipts (incasari) in Saga XML format. Exports the outgoing invoice payments in the given period (all of them when no period is passed) for accounting integration. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -776,7 +776,7 @@ Export payment receipts (incasari) in Saga XML format. Exports the outgoing invo
 
 ### `invoices_export_payments_saga_xml`
 
-Export supplier payments (plati) in Saga XML format. Exports the incoming invoice payments in the given period (all of them when no period is passed) for accounting integration.
+Export supplier payments (plati) in Saga XML format. Exports the incoming invoice payments in the given period (all of them when no period is passed) for accounting integration. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -788,7 +788,7 @@ Export supplier payments (plati) in Saga XML format. Exports the incoming invoic
 
 ### `invoices_export_efactura_zip`
 
-Export e-Factura XML files as ZIP archive. For large batches (>100 invoices), processed asynchronously with notification.
+Export e-Factura XML files as ZIP archive. For large batches (>100 invoices), processed asynchronously with notification. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -997,7 +997,7 @@ Create a client from the ONRC registry with ANAF validation. Looks up the CUI in
 
 ### `clients_export_csv`
 
-Export all clients as a CSV file. Returns binary CSV data with UTF-8 BOM for Excel compatibility.
+Export all clients as a CSV file. Returns binary CSV data with UTF-8 BOM for Excel compatibility. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -1007,7 +1007,7 @@ Export all clients as a CSV file. Returns binary CSV data with UTF-8 BOM for Exc
 
 ### `clients_export_saga_xml`
 
-Export clients in Saga XML format for accounting software integration (e.g., Saga C).
+Export clients in Saga XML format for accounting software integration (e.g., Saga C). Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -2573,7 +2573,7 @@ Soft-delete a supplier record. The supplier is marked as deleted but not permane
 
 ### `suppliers_export_csv`
 
-Export all suppliers for the active company as a CSV file. Returns base64-encoded UTF-8 CSV with BOM.
+Export all suppliers for the active company as a CSV file. Returns base64-encoded UTF-8 CSV with BOM. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -2583,7 +2583,7 @@ Export all suppliers for the active company as a CSV file. Returns base64-encode
 
 ### `suppliers_export_saga_xml`
 
-Export all suppliers in SAGA accounting XML format. Returns base64-encoded XML file compatible with SAGA import.
+Export all suppliers in SAGA accounting XML format. Returns base64-encoded XML file compatible with SAGA import. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -3443,7 +3443,7 @@ Delete an uploaded trial balance by ID. This soft-deletes the balance and its pa
 
 ### `exports_download`
 
-Download a generated export file (ZIP archive). Export files are single-use and auto-deleted after download. The filename is typically provided by the endpoint that generated the export (e.g. POST /api/v1/invoices/export). Common formats: invoices-export-YYYY-MM.zip, vat-report-YYYY-MM.zip, clients-export-YYYY-MM-DD.zip.
+Download a generated export file (ZIP archive). Export files are single-use and auto-deleted after download. The filename is typically provided by the endpoint that generated the export (e.g. POST /api/v1/invoices/export). Common formats: invoices-export-YYYY-MM.zip, vat-report-YYYY-MM.zip, clients-export-YYYY-MM-DD.zip. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -4109,7 +4109,7 @@ Update accounting export configuration. Settings are merged with existing config
 
 ### `accounting_export_zip`
 
-Export accounting data as a ZIP archive for import into accounting software (Saga, Winmentor, or Ciel). Contains XML files for clients, suppliers, products, invoices, receipts, and payments.
+Export accounting data as a ZIP archive for import into accounting software (Saga, Winmentor, or Ciel). Contains XML files for clients, suppliers, products, invoices, receipts, and payments. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.
 
 **Parameters:**
 
@@ -4126,7 +4126,7 @@ Export accounting data as a ZIP archive for import into accounting software (Sag
 
 ### `backup_create`
 
-Create a new backup job for the active company. Processed asynchronously. Returns a job ID to check status.
+Create a new backup job for the active company. The backup is queued: the call returns the job with status `pending` right away and a worker builds the archive. Poll `backup_status` with the job ID until the status is `completed`, then call `backup_download`.
 
 The backup holds issued and received invoices (with lines, payments, attachments, share links and events), proformas, recurring invoices, delivery notes, clients, suppliers, products, document series, VAT rates, bank accounts, email templates and email history, e-Factura messages, borderou transactions and import jobs. It does not hold receipts, SPV documents, declarations, case files (dosare), the cash register, trial balances, company settings or members.
 
@@ -4139,7 +4139,7 @@ The backup holds issued and received invoices (with lines, payments, attachments
 
 ### `backup_status`
 
-Get the status of a backup job. Returns progress percentage, current step, and download URL when complete.
+Get the status of a backup job: `pending` (queued), `processing`, `completed` (ready for `backup_download`) or `failed` (see `errorMessage`). Returns the progress percentage and the current step. A job with no change for 3 hours is marked `failed`: its worker stopped, start a new one.
 
 **Parameters:**
 
@@ -4161,7 +4161,7 @@ Download a completed backup as a ZIP file. Returns base64-encoded binary data.
 
 ### `backup_restore`
 
-Upload a backup ZIP file to restore company data. Runs asynchronously.
+Upload a backup ZIP file to restore company data. The restore is queued: the call returns the job with status `pending` as soon as the upload is stored, and a worker runs the restore. Poll `backup_restore_status` with the job ID until the status is `completed` or `failed`. The restore runs in one transaction, so its progress shows only at the end.
 
 Without `purgeExisting`, the restore only adds records the company is missing and leaves existing ones as they are. With `purgeExisting: true`, it first deletes the company data of the types the backup holds (see `backup_create`) and writes the file's data in their place. Receipts, SPV documents, declarations, case files, the cash register, trial balances, settings and members are kept, but their links to records missing from the backup are cleared, and e-Factura submissions, product aliases and supplier mappings that point at such records are deleted. If the restore fails, nothing is deleted.
 
@@ -4175,7 +4175,7 @@ Without `purgeExisting`, the restore only adds records the company is missing an
 
 ### `backup_restore_status`
 
-Get the status of a restore job.
+Get the status of a restore job started with `backup_restore`: `pending` (queued), `processing`, `completed` (`metadata` holds the rows written per table) or `failed` (see `errorMessage`, nothing was changed). A job with no change for 3 hours is marked `failed`.
 
 **Parameters:**
 

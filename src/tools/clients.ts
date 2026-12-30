@@ -369,7 +369,7 @@ export const tools = [
   {
     name: 'clients_export_csv',
     description:
-      'Export all clients for the active company as a CSV file. Returns base64-encoded binary data representing the CSV file contents.',
+      'Export all clients for the active company as a CSV file. Returns base64-encoded binary data representing the CSV file contents. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z
         .string()
@@ -392,7 +392,7 @@ export const tools = [
   {
     name: 'clients_export_saga_xml',
     description:
-      'Export clients in Saga XML format for import into Saga accounting software. Returns the XML document as text.',
+      'Export clients in Saga XML format for import into Saga accounting software. Returns the XML document as text. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z
         .string()

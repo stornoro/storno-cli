@@ -74,7 +74,7 @@ export const tools = [
   {
     name: 'suppliers_export_csv',
     description:
-      'Export all suppliers for the active company as a CSV file. Returns base64-encoded UTF-8 CSV with BOM.',
+      'Export all suppliers for the active company as a CSV file. Returns base64-encoded UTF-8 CSV with BOM. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z.string().optional().describe('Company UUID (overrides configured default)'),
     }),
@@ -95,7 +95,7 @@ export const tools = [
   {
     name: 'suppliers_export_saga_xml',
     description:
-      'Export all suppliers in SAGA accounting XML format. Returns base64-encoded XML file compatible with SAGA import.',
+      'Export all suppliers in SAGA accounting XML format. Returns base64-encoded XML file compatible with SAGA import. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       companyId: z.string().optional().describe('Company UUID (overrides configured default)'),
     }),

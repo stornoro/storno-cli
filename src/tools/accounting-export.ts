@@ -59,7 +59,7 @@ export const tools = [
   {
     name: 'accounting_export_zip',
     description:
-      'Export accounting data as a ZIP archive for import into accounting software (Saga, Winmentor, or Ciel). The ZIP contains XML files for clients, suppliers, products, invoices, receipts, and payments. Filter by date range. For SAGA you may override the chart-of-accounts at export time (e.g. card analytic 5125.2) via accounts.{cash,bank,card,clients,suppliers}; values fall back to the company’s stored settings.',
+      'Export accounting data as a ZIP archive for import into accounting software (Saga, Winmentor, or Ciel). The ZIP contains XML files for clients, suppliers, products, invoices, receipts, and payments. Filter by date range. For SAGA you may override the chart-of-accounts at export time (e.g. card analytic 5125.2) via accounts.{cash,bank,card,clients,suppliers}; values fall back to the company’s stored settings. Needs the Starter plan or higher; other plans get 402 PLAN_LIMIT.',
     inputSchema: z.object({
       target: z
         .enum(['saga', 'winmentor', 'ciel'])
